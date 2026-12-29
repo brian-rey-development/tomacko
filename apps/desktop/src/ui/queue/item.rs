@@ -2,7 +2,7 @@ use iced::{
     Alignment, Center, Element, Fill,
     widget::{column, container, progress_bar, row, text, text::Wrapping},
 };
-use inkferry_core::{Book, Failure, QueueItem, Status};
+use tomacko_core::{Book, Failure, QueueItem, Status};
 
 use crate::{
     main_screen::MainMessage,

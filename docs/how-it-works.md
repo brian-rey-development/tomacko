@@ -1,6 +1,6 @@
 # How it works
 
-KOReader can receive books from calibre over Wi-Fi. Inkferry speaks the same
+KOReader can receive books from calibre over Wi-Fi. Tomacko speaks the same
 protocol, so KOReader connects to it as if it were calibre. Nothing has to be
 installed on the e-reader.
 

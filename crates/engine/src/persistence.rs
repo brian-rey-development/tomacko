@@ -1,7 +1,7 @@
-use inkferry_core::Queue;
-use inkferry_storage::QueueFile;
 use tokio::{sync::watch, task::spawn_blocking};
 use tokio_util::sync::CancellationToken;
+use tomacko_core::Queue;
+use tomacko_storage::QueueFile;
 use tracing::error;
 
 use crate::Snapshot;

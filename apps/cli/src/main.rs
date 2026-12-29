@@ -10,9 +10,9 @@ use std::{
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use inkferry_engine::{Engine, EngineConfig};
-use inkferry_storage::{Location, Settings};
 use tokio::{select, signal};
+use tomacko_engine::{Engine, EngineConfig};
+use tomacko_storage::{Location, Settings};
 use tracing_subscriber::EnvFilter;
 
 use progress::{Progress, print, unsent_count};
@@ -41,7 +41,7 @@ struct SendArgs {
     port: Option<u16>,
 
     /// Password set in `KOReader`, instead of the one in the settings
-    #[arg(long, env = "INKFERRY_PASSWORD", hide_env_values = true)]
+    #[arg(long, env = "TOMACKO_PASSWORD", hide_env_values = true)]
     password: Option<String>,
 }
 

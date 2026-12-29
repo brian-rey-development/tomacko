@@ -4,7 +4,7 @@ use iced::{
     Center, Element, Fill,
     widget::{column, container, row, space, text, text::Wrapping},
 };
-use inkferry_engine::{Device, Link, LinkFailure, Snapshot};
+use tomacko_engine::{Device, Link, LinkFailure, Snapshot};
 
 use super::{controls, icon::Icon, style};
 use crate::{main_screen::MainMessage, texts::Texts};

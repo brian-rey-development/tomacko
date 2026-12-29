@@ -1,7 +1,7 @@
 use std::{net::Ipv4Addr, time::Duration};
 
-use inkferry_protocol::discovery::{BROADCAST_PORTS, announcement};
 use tokio::{net::UdpSocket, time::sleep};
+use tomacko_protocol::discovery::{BROADCAST_PORTS, announcement};
 use tracing::{debug, warn};
 
 /// Enough for the short greeting devices broadcast.

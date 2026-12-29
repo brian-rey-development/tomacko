@@ -11,9 +11,9 @@ use std::{
     path::Path,
 };
 
-use inkferry_core::Metadata;
 use percent_encoding::percent_decode_str;
 use thiserror::Error;
+use tomacko_core::Metadata;
 use zip::{ZipArchive, result::ZipError};
 
 const CONTAINER_PATH: &str = "META-INF/container.xml";

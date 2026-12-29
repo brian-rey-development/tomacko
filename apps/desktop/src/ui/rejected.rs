@@ -4,7 +4,7 @@ use iced::{
     Element, Fill,
     widget::{Column, column, container, row, text, text::Wrapping},
 };
-use inkferry_engine::{IngestError, Rejected};
+use tomacko_engine::{IngestError, Rejected};
 
 use super::{controls, icon::Icon, style};
 use crate::{

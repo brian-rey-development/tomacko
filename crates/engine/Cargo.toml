@@ -1,5 +1,5 @@
 [package]
-name = "inkferry-engine"
+name = "tomacko-engine"
 description = "The wireless server: discovery, sessions and deliveries"
 version.workspace = true
 edition.workspace = true
@@ -14,14 +14,14 @@ workspace = true
 bytes.workspace = true
 gethostname.workspace = true
 if-addrs.workspace = true
-inkferry-core.workspace = true
-inkferry-ingest.workspace = true
-inkferry-protocol.workspace = true
-inkferry-storage.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "rt", "sync", "time"] }
 tokio-util = { workspace = true, features = ["rt"] }
+tomacko-core.workspace = true
+tomacko-ingest.workspace = true
+tomacko-protocol.workspace = true
+tomacko-storage.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 

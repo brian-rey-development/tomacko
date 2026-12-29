@@ -1,5 +1,5 @@
 [package]
-name = "inkferry-protocol"
+name = "tomacko-protocol"
 description = "Sans-IO implementation of the calibre wireless protocol spoken by KOReader"
 version.workspace = true
 edition.workspace = true

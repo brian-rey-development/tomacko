@@ -1,5 +1,5 @@
 [package]
-name = "inkferry-storage"
+name = "tomacko-storage"
 description = "Settings and queue persistence"
 version.workspace = true
 edition.workspace = true
@@ -12,10 +12,10 @@ workspace = true
 
 [dependencies]
 directories.workspace = true
-inkferry-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
+tomacko-core.workspace = true
 toml.workspace = true
 tracing.workspace = true

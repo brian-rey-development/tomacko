@@ -1,13 +1,13 @@
 use std::{sync::Arc, time::Duration};
 
-use inkferry_core::{Book, Failure, Status};
-use inkferry_protocol::{BookMetadata, Noop, SendBook};
 use tokio::{
     fs::File,
     select,
     sync::watch,
     time::{sleep_until, timeout},
 };
+use tomacko_core::{Book, Failure, Status};
+use tomacko_protocol::{BookMetadata, Noop, SendBook};
 use tracing::{info, warn};
 
 use super::handshake::Peer;

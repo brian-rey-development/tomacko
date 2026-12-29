@@ -5,7 +5,7 @@ use std::{
     sync::Arc,
 };
 
-use inkferry_core::Queue;
+use tomacko_core::Queue;
 use tracing::warn;
 
 use crate::{StorageError, file};
@@ -62,7 +62,7 @@ impl QueueFile {
 
 #[cfg(test)]
 mod tests {
-    use inkferry_core::{Book, BookId, Format, Metadata};
+    use tomacko_core::{Book, BookId, Format, Metadata};
 
     use super::*;
 

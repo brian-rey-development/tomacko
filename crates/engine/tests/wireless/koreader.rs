@@ -4,13 +4,13 @@
 use std::{collections::VecDeque, net::Ipv4Addr};
 
 use bytes::BytesMut;
-use inkferry_protocol::{Opcode, decode, encode};
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
 };
+use tomacko_protocol::{Opcode, decode, encode};
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum Event {

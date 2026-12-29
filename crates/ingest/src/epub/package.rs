@@ -1,6 +1,6 @@
 //! Extracts the metadata from the elements of an EPUB 2 or EPUB 3 package.
 
-use inkferry_core::{Metadata, Series};
+use tomacko_core::{Metadata, Series};
 
 use super::xml::Element;
 

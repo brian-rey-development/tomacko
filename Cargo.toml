@@ -10,11 +10,11 @@ rust-version = "1.92"
 publish = false
 
 [workspace.dependencies]
-inkferry-core = { path = "crates/core" }
-inkferry-engine = { path = "crates/engine" }
-inkferry-ingest = { path = "crates/ingest" }
-inkferry-protocol = { path = "crates/protocol" }
-inkferry-storage = { path = "crates/storage" }
+tomacko-core = { path = "crates/core" }
+tomacko-engine = { path = "crates/engine" }
+tomacko-ingest = { path = "crates/ingest" }
+tomacko-protocol = { path = "crates/protocol" }
+tomacko-storage = { path = "crates/storage" }
 
 anyhow = "1.0"
 bytes = "1.12"
@@ -25,6 +25,7 @@ gethostname = "1.1"
 iced = { version = "0.14", default-features = false }
 if-addrs = "0.16"
 percent-encoding = "2.3"
+png = "0.18"
 quick-xml = { version = "0.43", features = ["escape-html"] }
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 serde = { version = "1.0", features = ["derive", "rc"] }

@@ -9,7 +9,7 @@ use iced::{
         scrollable::Scrollbar, text,
     },
 };
-use inkferry_core::{QueueItem, Status};
+use tomacko_core::{QueueItem, Status};
 
 use super::{controls, icon::Icon, rejected, style};
 use crate::{

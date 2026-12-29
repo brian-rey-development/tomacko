@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use inkferry_core::{Format, Shelf};
-use inkferry_protocol::{
+use tomacko_core::{Format, Shelf};
+use tomacko_protocol::{
     Challenge, DisplayMessage, GetBookCount, GetDeviceInformation, GetFreeSpace,
     GetInitializationInfo, SetDeviceInfo, ShelvedBook,
 };

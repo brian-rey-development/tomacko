@@ -9,8 +9,8 @@ use iced::{
     widget::operation,
     window,
 };
-use inkferry_engine::{Engine, EngineConfig, EngineError};
-use inkferry_storage::{Location, QueueFile, Settings};
+use tomacko_engine::{Engine, EngineConfig, EngineError};
+use tomacko_storage::{Location, QueueFile, Settings};
 
 use crate::{
     main_screen::{MainMessage, MainScreen},

@@ -1,5 +1,5 @@
 [package]
-name = "inkferry-core"
+name = "tomacko-core"
 description = "Domain model: books, formats and the delivery queue"
 version.workspace = true
 edition.workspace = true

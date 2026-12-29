@@ -73,7 +73,7 @@ impl Texts {
 static ENGLISH: Texts = Texts {
     starting: "Starting…",
     closing: "Closing after the current book…",
-    cannot_start: "Inkferry could not start",
+    cannot_start: "Tomacko could not start",
     no_free_port: |port| format!("Port {port} and the ones after it are taken or not allowed."),
     no_home_folder: "This system has no folder for the data of its applications.",
     already_open: "It is already open in another window.",
@@ -137,7 +137,7 @@ static ENGLISH: Texts = Texts {
 static SPANISH: Texts = Texts {
     starting: "Iniciando…",
     closing: "Cerrando después del libro actual…",
-    cannot_start: "Inkferry no pudo iniciar",
+    cannot_start: "Tomacko no pudo iniciar",
     no_free_port: |port| {
         format!("El puerto {port} y los que le siguen están ocupados o no se pueden usar.")
     },

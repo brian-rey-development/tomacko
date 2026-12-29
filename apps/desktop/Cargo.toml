@@ -1,5 +1,5 @@
 [package]
-name = "inkferry-desktop"
+name = "tomacko-desktop"
 description = "Send books to KOReader from the desktop"
 version.workspace = true
 edition.workspace = true
@@ -12,9 +12,10 @@ workspace = true
 
 [dependencies]
 iced = { workspace = true, features = ["crisp", "linux-theme-detection", "tiny-skia", "tokio", "wayland", "x11"] }
-inkferry-core.workspace = true
-inkferry-engine.workspace = true
-inkferry-storage.workspace = true
+png.workspace = true
 rfd.workspace = true
 sys-locale.workspace = true
+tomacko-core.workspace = true
+tomacko-engine.workspace = true
+tomacko-storage.workspace = true
 tracing-subscriber.workspace = true

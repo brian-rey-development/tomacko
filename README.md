@@ -1,19 +1,21 @@
-# Inkferry
+<img src="docs/cover.png" alt="Tomacko, send books to KOReader over Wi-Fi">
+
+# Tomacko
 
 Send books over Wi-Fi to [KOReader](https://koreader.rocks) on a Kindle, Kobo or
 any other e-reader. Works on Linux, macOS and Windows.
 
-<img src="docs/window.png" width="390" alt="The Inkferry window sending a book">
+<img src="docs/window.png" width="390" alt="The Tomacko window sending a book">
 
 ## Use
 
-1. Open Inkferry and add your books.
+1. Open Tomacko and add your books.
 2. In KOReader, open **Tools > Calibre** and tap **Connect**.
 
 Or from the terminal:
 
 ```sh
-inkferry send book.epub ~/Books
+tomacko send book.epub ~/Books
 ```
 
 ## Build
@@ -24,7 +26,7 @@ Requires [Rust](https://rustup.rs) 1.92 or later.
 cargo build --release
 ```
 
-This creates `inkferry-desktop` (the window) and `inkferry` (the terminal) in
+This creates `tomacko-desktop` (the window) and `tomacko` (the terminal) in
 `target/release`. On Linux with X11, the window also needs `libxkbcommon-x11`.
 
 ## If KOReader does not connect
@@ -32,7 +34,7 @@ This creates `inkferry-desktop` (the window) and `inkferry` (the terminal) in
 - Both devices must be on the same network. Guest networks often isolate them.
 - Quit calibre, which uses the same ports.
 - Allow TCP 9090 and UDP 54982, 48123, 39001, 44044 and 59678 in the firewall.
-- Or enter the address that Inkferry shows in **Tools > Calibre > Wireless
+- Or enter the address that Tomacko shows in **Tools > Calibre > Wireless
   settings > Server address**.
 
 On Wayland, use the buttons to add books. Dragging files is not supported there.

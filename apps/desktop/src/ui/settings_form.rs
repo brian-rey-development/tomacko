@@ -4,7 +4,7 @@ use iced::{
     Element,
     widget::{Text, TextInput, column, row, text, text_input},
 };
-use inkferry_storage::Settings;
+use tomacko_storage::Settings;
 
 use super::{controls, style};
 use crate::{app::Message, main_screen::MainMessage, texts::Texts};

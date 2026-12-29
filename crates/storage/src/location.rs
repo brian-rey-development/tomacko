@@ -13,7 +13,7 @@ pub struct Location {
 
 impl Location {
     pub fn of_current_user() -> Result<Self, StorageError> {
-        let folders = ProjectDirs::from("", "", "Inkferry").ok_or(StorageError::NoHomeFolder)?;
+        let folders = ProjectDirs::from("", "", "Tomacko").ok_or(StorageError::NoHomeFolder)?;
         Ok(Self {
             settings_file: folders.config_dir().join("settings.toml"),
             queue_file: folders.data_dir().join("queue.json"),

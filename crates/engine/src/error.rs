@@ -1,8 +1,8 @@
 use std::io;
 
-use inkferry_protocol::{Opcode, ProtocolError};
-use inkferry_storage::StorageError;
 use thiserror::Error;
+use tomacko_protocol::{Opcode, ProtocolError};
+use tomacko_storage::StorageError;
 
 #[derive(Debug, Error)]
 pub enum EngineError {

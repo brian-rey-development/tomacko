@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use inkferry_core::Format;
+use tomacko_core::Format;
 use walkdir::{DirEntry, WalkDir};
 
 use crate::{IngestError, Rejected};

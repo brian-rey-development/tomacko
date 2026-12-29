@@ -14,12 +14,12 @@ use std::{
     time::Duration,
 };
 
-use inkferry_core::{Failure, Status};
-use inkferry_engine::{Engine, EngineConfig, Link, LinkFailure, Snapshot};
-use inkferry_storage::{QueueFile, Settings};
 use serde_json::json;
 use tempfile::TempDir;
 use tokio::time::timeout;
+use tomacko_core::{Failure, Status};
+use tomacko_engine::{Engine, EngineConfig, Link, LinkFailure, Snapshot};
+use tomacko_storage::{QueueFile, Settings};
 
 use koreader::{Event, KoReader, Profile};
 

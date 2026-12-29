@@ -4,8 +4,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use inkferry_core::{Book, BookId, Format, Metadata};
 use sha1::{Digest, Sha1};
+use tomacko_core::{Book, BookId, Format, Metadata};
 use tracing::warn;
 
 use crate::{IngestError, Rejected, epub};

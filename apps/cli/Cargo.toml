@@ -1,5 +1,5 @@
 [package]
-name = "inkferry-cli"
+name = "tomacko-cli"
 description = "Send books to KOReader from the terminal"
 version.workspace = true
 edition.workspace = true
@@ -11,14 +11,14 @@ publish.workspace = true
 workspace = true
 
 [[bin]]
-name = "inkferry"
+name = "tomacko"
 path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
-inkferry-core.workspace = true
-inkferry-engine.workspace = true
-inkferry-storage.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal"] }
+tomacko-core.workspace = true
+tomacko-engine.workspace = true
+tomacko-storage.workspace = true
 tracing-subscriber.workspace = true

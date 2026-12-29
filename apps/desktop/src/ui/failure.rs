@@ -4,8 +4,8 @@ use iced::{
     Center, Element,
     widget::{center, column, text},
 };
-use inkferry_engine::EngineError;
-use inkferry_storage::StorageError;
+use tomacko_engine::EngineError;
+use tomacko_storage::StorageError;
 
 use super::{controls, icon::Icon, style};
 use crate::{app::Message, texts::Texts};
