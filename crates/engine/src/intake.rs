@@ -15,7 +15,7 @@ pub(crate) fn add(
     stop: &CancellationToken,
 ) -> Vec<Rejected> {
     let mut rejected = Vec::new();
-    for path in scan(paths).take_while(|_| !stop.is_cancelled()) {
+    for path in scan(paths, || stop.is_cancelled()) {
         match path.and_then(load) {
             Ok(book) => {
                 snapshot.send_if_modified(|snapshot| snapshot.queue.push(book));

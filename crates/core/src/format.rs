@@ -28,7 +28,6 @@ formats! {
     Pdf => "pdf",
     Mobi => "mobi",
     Azw => "azw",
-    Azw3 => "azw3",
     Fb2 => "fb2",
     Cbz => "cbz",
     Djvu => "djvu",

@@ -6,5 +6,5 @@ mod load;
 mod scan;
 
 pub use error::{IngestError, Rejected};
-pub use load::load;
+pub use load::{identify, load};
 pub use scan::scan;

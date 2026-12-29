@@ -8,6 +8,7 @@ use tokio::{
     time::{Instant, timeout},
 };
 use tomacko_protocol::{Frame, Message, Opcode, Rejection, Request, decode, encode};
+use tracing::warn;
 
 use crate::error::SessionError;
 
@@ -89,7 +90,11 @@ impl Connection {
                 usize::try_from(remaining).map_or(CHUNK_BYTES, |left| left.min(CHUNK_BYTES));
             let mut ready = 0;
             if is_whole {
-                ready = file.read(&mut chunk[..limit]).await.unwrap_or(0);
+                ready = file
+                    .read(&mut chunk[..limit])
+                    .await
+                    .inspect_err(|error| warn!(%error, "the file failed halfway"))
+                    .unwrap_or(0);
                 is_whole = ready > 0;
             }
             if !is_whole {

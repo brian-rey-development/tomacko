@@ -63,7 +63,8 @@ fn safe_name(text: &str, max_bytes: usize) -> String {
     let safe = text.replace(is_unsafe, " ");
     let words = safe.split_whitespace().collect::<Vec<_>>().join(" ");
     let cut = words.floor_char_boundary(max_bytes);
-    let end = if cut < words.len() {
+    let is_inside_word = !matches!(words.as_bytes().get(cut), None | Some(b' '));
+    let end = if is_inside_word {
         words[..cut].rfind(' ').unwrap_or(cut)
     } else {
         cut
@@ -111,6 +112,13 @@ mod tests {
         assert!(path.contains("palabra - ñ"));
         assert!(path.ends_with("ñ.epub"));
         assert!(path.len() < 230);
+    }
+
+    #[test]
+    fn a_word_that_fits_exactly_is_kept() {
+        assert_eq!(safe_name("one two three", 7), "one two");
+        assert_eq!(safe_name("one two three", 6), "one");
+        assert_eq!(safe_name("one two", 7), "one two");
     }
 
     #[test]

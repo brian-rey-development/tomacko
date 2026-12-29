@@ -23,6 +23,8 @@ const GOODBYE_TIMEOUT: Duration = Duration::from_secs(3);
 /// A device that introduced itself and is ready to receive books.
 pub(crate) struct Peer {
     pub(crate) connection: Connection,
+    /// Tells devices apart, because their names may be the same.
+    pub(crate) store_id: String,
     pub(crate) device: Device,
     pub(crate) formats: Vec<Format>,
     pub(crate) shelf: Shelf,
@@ -33,11 +35,12 @@ pub(crate) async fn handshake(
     password: Option<&str>,
 ) -> Result<Peer, SessionError> {
     let formats = authenticate(&mut connection, password).await?;
-    let name = identify(&mut connection).await?;
+    let (name, store_id) = identify(&mut connection).await?;
     let free_bytes = connection.call(&GetFreeSpace {}).await?.bytes;
     let shelf = read_shelf(&mut connection).await?;
     Ok(Peer {
         connection,
+        store_id,
         device: Device { name, free_bytes },
         formats,
         shelf,
@@ -69,9 +72,9 @@ async fn authenticate(
     Ok(Format::ALL.iter().copied().filter(is_accepted).collect())
 }
 
-/// Returns the name of the device, after giving it an identifier to remember if
-/// this is its first time.
-async fn identify(connection: &mut Connection) -> Result<String, SessionError> {
+/// Returns the name and the identifier of the device. If this is its first time,
+/// it gets one to remember.
+async fn identify(connection: &mut Connection) -> Result<(String, String), SessionError> {
     let device = connection.call(&GetDeviceInformation {}).await?.device_info;
     let uuid = device
         .device_store_uuid
@@ -82,7 +85,7 @@ async fn identify(connection: &mut Connection) -> Result<String, SessionError> {
             device_store_uuid: &uuid,
         })
         .await?;
-    Ok(device.device_name)
+    Ok((device.device_name, uuid))
 }
 
 async fn read_shelf(connection: &mut Connection) -> Result<Shelf, SessionError> {

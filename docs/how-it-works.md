@@ -24,6 +24,9 @@ The engine publishes one `Snapshot`: the connection, the addresses and the
 queue. Commands change it, the session reacts to it and the apps draw it. There
 is no other shared state.
 
+Only one window owns the queue. If the app is opened again, for example from
+Finder, it hands its files to that window through a local socket and exits.
+
 ## A connection
 
 1. Discovery: KOReader broadcasts on five UDP ports. The engine answers with
@@ -34,7 +37,9 @@ is no other shared state.
 4. End: either side says goodbye. If the connection drops, the unfinished
    book returns to the queue.
 
-A new device replaces the current one only after completing the handshake.
+A new device replaces the current one only after completing the handshake. It
+waits until the current one has finished its book and heard goodbye, because
+KOReader connects again if it is cut off.
 
 ## The protocol
 
@@ -55,7 +60,9 @@ behavior is not obvious from it:
 
 - A book is identified by its content. Adding it twice does not duplicate it, and
   sending it again replaces the copy on the device.
-- A new book never overwrites another. If the name is taken, it gets a number.
+- A new book gets a number if its name is taken by another. That only covers
+  books KOReader received from calibre or Tomacko, because it does not report
+  the files copied by hand.
 - EPUB metadata comes from the file. Other formats use the file name as title.
 
 ## Files
