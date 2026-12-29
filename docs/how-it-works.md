@@ -27,6 +27,10 @@ is no other shared state.
 Only one window owns the queue. If the app is opened again, for example from
 Finder, it hands its files to that window through a local socket and exits.
 
+Closing the window does not stop the engine if there is an icon in the tray. The
+window is opened again from the icon, by opening the app again or, on a Mac, from
+the Dock.
+
 ## A connection
 
 1. Discovery: KOReader broadcasts on five UDP ports. The engine answers with

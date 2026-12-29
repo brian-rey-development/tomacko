@@ -23,6 +23,10 @@ Or from the terminal:
 tomacko send book.epub ~/Books
 ```
 
+Closing the window leaves Tomacko next to the clock, where it keeps sending. To
+exit, open the menu of its icon and choose **Quit**. On Linux desktops without a
+tray, such as GNOME without the AppIndicator extension, closing the window exits.
+
 ## Build
 
 Requires [Rust](https://rustup.rs) 1.92 or later.
@@ -32,7 +36,15 @@ cargo build --release
 ```
 
 This creates `tomacko-desktop` (the window) and `tomacko` (the terminal) in
-`target/release`. On Linux with X11, the window also needs `libxkbcommon-x11`.
+`target/release`. To get an app with its icon:
+
+| System | Command | Result in `target/release` |
+| --- | --- | --- |
+| macOS | `./apps/desktop/packaging/macos.sh` | `Tomacko.app`, to copy to Applications |
+| Windows | `cargo build --release` | `tomacko-desktop.exe`, ready to use |
+| Linux | `./apps/desktop/packaging/linux.sh` | `tomacko-linux.tar.gz`, with an `install.sh` |
+
+On Linux with X11, the window also needs `libxkbcommon-x11`.
 
 ## If KOReader does not connect
 

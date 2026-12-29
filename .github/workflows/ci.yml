@@ -33,3 +33,28 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            build: ./apps/desktop/packaging/macos.sh
+            file: target/release/Tomacko.zip
+          - os: windows-latest
+            build: cargo build --release --locked -p tomacko-desktop
+            file: target/release/tomacko-desktop.exe
+          - os: ubuntu-latest
+            build: ./apps/desktop/packaging/linux.sh
+            file: target/release/tomacko-linux.tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: ${{ matrix.build }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tomacko-${{ runner.os }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error

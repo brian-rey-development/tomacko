@@ -61,6 +61,9 @@ pub(crate) struct Texts {
     pub(crate) finder_action_hint: &'static str,
     pub(crate) save: &'static str,
     pub(crate) cancel: &'static str,
+
+    pub(crate) open: &'static str,
+    pub(crate) quit: &'static str,
 }
 
 impl Texts {
@@ -139,6 +142,9 @@ static ENGLISH: Texts = Texts {
                          restart Finder.",
     save: "Save",
     cancel: "Cancel",
+
+    open: "Open Tomacko",
+    quit: "Quit",
 };
 
 static SPANISH: Texts = Texts {
@@ -215,4 +221,7 @@ static SPANISH: Texts = Texts {
                          aparece, reiniciá Finder.",
     save: "Guardar",
     cancel: "Cancelar",
+
+    open: "Abrir Tomacko",
+    quit: "Salir",
 };

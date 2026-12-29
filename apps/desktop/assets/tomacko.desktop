@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tomacko
+Comment=Send books to KOReader over Wi-Fi
+Comment[es]=Enviar libros a KOReader por Wi-Fi
+Exec=tomacko-desktop %F
+Icon=tomacko
+Terminal=false
+Categories=Office;Utility;

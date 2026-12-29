@@ -8,7 +8,7 @@ use tomacko_core::{BookId, Format};
 use tomacko_engine::{Engine, Rejected, Snapshot};
 use tomacko_storage::Settings;
 
-use crate::{app::Started, finder, ui::SettingsForm};
+use crate::{finder, startup::Started, ui::SettingsForm};
 
 pub(crate) struct MainScreen {
     engine: Arc<Engine>,

@@ -9,13 +9,16 @@ use iced::{
     widget::operation,
     window,
 };
-use tomacko_engine::{Engine, EngineConfig, EngineError};
-use tomacko_storage::{Location, QueueFile, Settings, StorageError};
+use tomacko_engine::{Engine, EngineError};
+use tomacko_storage::Settings;
 
 use crate::{
+    app_window::AppWindow,
     finder, handoff,
     main_screen::{MainMessage, MainScreen},
+    startup::{Started, start, start_or_hand_over, stop},
     texts::Texts,
+    tray::{self, TrayEvent},
     ui,
 };
 
@@ -23,6 +26,11 @@ pub(crate) struct App {
     texts: &'static Texts,
     theme: Theme,
     stage: Stage,
+    window: AppWindow,
+    /// Keeps the icon in the tray, on the systems where that takes an object.
+    tray_icon: Option<tray::Icon>,
+    /// Without a tray, closing the window has to quit the app.
+    is_in_tray: bool,
     /// Present while other instances can hand files over.
     receiver: Option<task::Handle>,
 }
@@ -55,12 +63,9 @@ pub(crate) enum Message {
     FocusNext,
     FocusPrevious,
     CloseRequested,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct Started {
-    pub(crate) engine: Arc<Engine>,
-    pub(crate) settings: Settings,
+    Tray(TrayEvent),
+    /// Time to check whether the user went to the app while it has no window.
+    CheckDock,
 }
 
 impl App {
@@ -68,14 +73,19 @@ impl App {
         if finder::IS_AVAILABLE && finder::is_installed() {
             let _ = finder::update();
         }
+        let (window, open_window) = AppWindow::open();
         let app = Self {
             texts: Texts::of_system(),
             theme: ui::theme(theme::Mode::None),
             stage: Stage::Starting(files.clone()),
+            window,
+            tray_icon: None,
+            is_in_tray: false,
             receiver: None,
         };
         let detect_theme = system::theme().map(Message::SystemThemeChanged);
-        (app, Task::batch([start_or_hand_over(files), detect_theme]))
+        let tasks = [open_window, start_or_hand_over(files), detect_theme];
+        (app, Task::batch(tasks))
     }
 
     pub(crate) fn update(&mut self, message: Message) -> Task<Message> {
@@ -92,9 +102,10 @@ impl App {
             Message::Started(outcome) => self.finish_starting(outcome),
             Message::HandedOver => iced::exit(),
             Message::Main(message) => self.update_screen(message),
-            Message::Received(files) => {
-                Task::batch([self.update_screen(MainMessage::Add(files)), show_window()])
-            }
+            Message::Received(files) => Task::batch([
+                self.update_screen(MainMessage::Add(files)),
+                self.window.show(),
+            ]),
             Message::SaveSettings {
                 settings,
                 is_in_finder,
@@ -105,21 +116,23 @@ impl App {
             }
             Message::FocusNext => operation::focus_next(),
             Message::FocusPrevious => operation::focus_previous(),
-            Message::CloseRequested => self.close(),
+            Message::CloseRequested => self.close_window(),
+            Message::Tray(event) => self.handle_tray(event),
+            Message::CheckDock => self.window.show_if_wanted(),
         }
     }
 
-    pub(crate) fn view(&self) -> Element<'_, Message> {
+    pub(crate) fn view(&self, _: window::Id) -> Element<'_, Message> {
         ui::view(&self.stage, self.texts)
     }
 
-    pub(crate) fn theme(&self) -> Theme {
+    pub(crate) fn theme(&self, _: window::Id) -> Theme {
         self.theme.clone()
     }
 
-    #[expect(clippy::unused_self, reason = "iced dictates the signature")]
     pub(crate) fn subscription(&self) -> Subscription<Message> {
         Subscription::batch([
+            self.window.watch_dock().map(|_| Message::CheckDock),
             system::theme_changes().map(Message::SystemThemeChanged),
             event::listen_with(|event, _, _| match event {
                 Event::Window(window::Event::CloseRequested) => Some(Message::CloseRequested),
@@ -154,6 +167,7 @@ impl App {
                 Task::batch([
                     Task::batch([changes, adding]).map(Message::Main),
                     self.receive_files(),
+                    self.show_in_tray(),
                 ])
             }
             Err(error) => {
@@ -217,7 +231,35 @@ impl App {
         }
     }
 
-    fn close(&mut self) -> Task<Message> {
+    fn show_in_tray(&mut self) -> Task<Message> {
+        if self.is_in_tray {
+            return Task::none();
+        }
+        let (icon, events) = tray::show(self.texts);
+        self.tray_icon = icon;
+        events.map(Message::Tray)
+    }
+
+    fn handle_tray(&mut self, event: TrayEvent) -> Task<Message> {
+        match event {
+            TrayEvent::Shown => {
+                self.is_in_tray = true;
+                Task::none()
+            }
+            TrayEvent::Open => self.window.show(),
+            TrayEvent::Quit => self.quit(),
+        }
+    }
+
+    /// The app stays in the tray to keep sending, if there is one.
+    fn close_window(&mut self) -> Task<Message> {
+        if self.is_in_tray && matches!(self.stage, Stage::Running(_)) {
+            return self.window.close();
+        }
+        self.quit()
+    }
+
+    fn quit(&mut self) -> Task<Message> {
         self.receiver = None;
         let is_sending = matches!(&self.stage, Stage::Running(screen) if screen.is_sending());
         match mem::replace(&mut self.stage, Stage::Closing { is_sending }) {
@@ -230,55 +272,9 @@ impl App {
     }
 }
 
-/// Of two instances that open at the same time, the one that does not get the
-/// queue hands its files over once the other is ready.
-fn start_or_hand_over(files: Vec<PathBuf>) -> Task<Message> {
-    Task::future(async move {
-        let outcome = start(None).await;
-        let is_in_use = matches!(outcome, Err(EngineError::Storage(StorageError::InUse)));
-        if is_in_use && handoff::send_when_ready(&files).await.is_ok() {
-            Message::HandedOver
-        } else {
-            Message::Started(outcome.map_err(Arc::new))
-        }
-    })
-}
-
-/// Starts with the saved settings or with new ones, which are only saved if the
-/// engine starts.
-async fn start(new_settings: Option<Settings>) -> Result<Started, EngineError> {
-    let location = Location::of_current_user()?;
-    let settings = match &new_settings {
-        Some(settings) => settings.clone(),
-        None => Settings::load(&location.settings_file)?,
-    };
-    let engine = Engine::start(EngineConfig {
-        settings: settings.clone(),
-        queue_file: Some(QueueFile::lock(location.queue_file)?),
-    })
-    .await?;
-    if new_settings.is_some() {
-        settings.save(&location.settings_file)?;
-    }
-    Ok(Started {
-        engine: Arc::new(engine),
-        settings,
-    })
-}
-
-fn show_window() -> Task<Message> {
-    window::latest().and_then(|window| {
-        Task::batch([window::minimize(window, false), window::gain_focus(window)])
-    })
-}
-
 fn exit_after(engine: Option<Arc<Engine>>) -> Task<Message> {
     match engine {
         Some(engine) => Task::future(stop(engine)).then(|()| iced::exit()),
         None => iced::exit(),
     }
-}
-
-async fn stop(engine: Arc<Engine>) {
-    engine.shutdown().await;
 }
