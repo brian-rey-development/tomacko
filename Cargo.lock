@@ -3069,6 +3069,7 @@ dependencies = [
  "tomacko-core",
  "tomacko-engine",
  "tomacko-storage",
+ "tracing",
  "tracing-subscriber",
 ]
 

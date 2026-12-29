@@ -41,6 +41,7 @@ fn main() -> iced::Result {
         .subscription(App::subscription)
         .settings(Settings {
             fonts: vec![ui::ICON_FONT.into()],
+            default_font: ui::FONT,
             default_text_size: Pixels(ui::BODY_SIZE),
             ..Settings::default()
         })
