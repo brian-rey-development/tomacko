@@ -8,7 +8,7 @@ use tomacko_core::{BookId, Format};
 use tomacko_engine::{Engine, Rejected, Snapshot};
 use tomacko_storage::Settings;
 
-use crate::{app::Started, ui::SettingsForm};
+use crate::{app::Started, finder, ui::SettingsForm};
 
 pub(crate) struct MainScreen {
     engine: Arc<Engine>,
@@ -79,6 +79,26 @@ impl MainScreen {
     pub(crate) fn is_busy(&self) -> bool {
         let mut items = self.snapshot.queue.items().iter();
         self.is_adding || items.any(|item| item.status.is_sending())
+    }
+
+    pub(crate) fn is_using(&self, settings: &Settings) -> bool {
+        self.settings == *settings
+    }
+
+    /// Returns whether it worked. Otherwise the form shows the reason.
+    pub(crate) fn save_finder_action(&mut self, is_wanted: bool) -> bool {
+        if is_wanted == finder::is_installed() {
+            return true;
+        }
+        let outcome = if is_wanted {
+            finder::install()
+        } else {
+            finder::remove()
+        };
+        if let (Err(error), Some(form)) = (&outcome, &mut self.form) {
+            form.finder_error = Some(error.to_string());
+        }
+        outcome.is_ok()
     }
 
     pub(crate) fn into_engine(self) -> Arc<Engine> {

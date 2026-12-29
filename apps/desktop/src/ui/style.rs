@@ -5,7 +5,7 @@
 use iced::{
     Border, Color, Font, Padding, Theme, border, color, font,
     theme::{Mode, Palette},
-    widget::{button, container, progress_bar, rule, scrollable, text, text_input},
+    widget::{button, checkbox, container, progress_bar, rule, scrollable, text, text_input},
 };
 
 /// Between groups, and from the content to the edge of the window.
@@ -30,6 +30,7 @@ pub(crate) const LINK_PADDING: Padding = Padding {
 };
 pub(crate) const INPUT_PADDING: [f32; 2] = [7.0, MEDIUM];
 
+pub(crate) const CHECKBOX_SIZE: f32 = 15.0;
 pub(crate) const DOT_SIZE: f32 = 6.0;
 pub(crate) const PROGRESS_HEIGHT: f32 = 4.0;
 pub(crate) const SCROLLBAR_WIDTH: f32 = 6.0;
@@ -160,6 +161,23 @@ pub(crate) fn input(theme: &Theme, status: text_input::Status) -> text_input::St
         background: theme.palette().background.into(),
         border: border::rounded(RADIUS).width(width).color(color),
         ..text_input::default(theme, status)
+    }
+}
+
+pub(crate) fn check(theme: &Theme, status: checkbox::Status) -> checkbox::Style {
+    let (checkbox::Status::Active { is_checked }
+    | checkbox::Status::Hovered { is_checked }
+    | checkbox::Status::Disabled { is_checked }) = status;
+    let (background, border) = if is_checked {
+        (ACTION, ACTION)
+    } else {
+        (theme.palette().background, text_with(theme, 0.5))
+    };
+    checkbox::Style {
+        background: background.into(),
+        icon_color: Color::WHITE,
+        border: border::rounded(3).width(1).color(border),
+        text_color: None,
     }
 }
 

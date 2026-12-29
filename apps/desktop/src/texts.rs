@@ -56,6 +56,8 @@ pub(crate) struct Texts {
     pub(crate) port_hint: &'static str,
     pub(crate) port_error: &'static str,
     pub(crate) busy: &'static str,
+    pub(crate) finder_action: &'static str,
+    pub(crate) finder_action_hint: &'static str,
     pub(crate) save: &'static str,
     pub(crate) cancel: &'static str,
 }
@@ -130,6 +132,8 @@ static ENGLISH: Texts = Texts {
     port_hint: "If it is taken, the next free one is used",
     port_error: "Enter a number between 1 and 65535",
     busy: "You can save once the current book is done",
+    finder_action: "Add “Send to Kindle with Tomacko” to Finder",
+    finder_action_hint: "Right-click your books and open Quick Actions",
     save: "Save",
     cancel: "Cancel",
 };
@@ -196,6 +200,8 @@ static SPANISH: Texts = Texts {
     port_hint: "Si está ocupado, se usa el siguiente libre",
     port_error: "Ingresá un número entre 1 y 65535",
     busy: "Vas a poder guardar cuando termine el libro actual",
+    finder_action: "Agregar “Send to Kindle with Tomacko” a Finder",
+    finder_action_hint: "Hacé clic derecho en tus libros y abrí Acciones rápidas",
     save: "Guardar",
     cancel: "Cancelar",
 };

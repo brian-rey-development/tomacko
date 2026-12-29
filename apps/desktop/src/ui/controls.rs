@@ -24,7 +24,10 @@ pub(super) fn page<'a, Message: 'a>(
     column![
         bar(header.into()),
         separator(),
-        container(content).height(Fill),
+        container(content)
+            .width(Fill)
+            .height(Fill)
+            .style(style::surface),
         separator(),
         bar(footer.into()),
     ]

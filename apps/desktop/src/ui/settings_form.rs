@@ -2,18 +2,20 @@
 
 use iced::{
     Element,
-    widget::{Text, TextInput, column, row, text, text_input},
+    widget::{Text, TextInput, checkbox, column, row, text, text_input},
 };
 use tomacko_storage::Settings;
 
 use super::{controls, style};
-use crate::{app::Message, main_screen::MainMessage, texts::Texts};
+use crate::{app::Message, finder, main_screen::MainMessage, texts::Texts};
 
 #[derive(Debug, Clone)]
 pub(crate) struct SettingsForm {
     saved: Settings,
     password: String,
     port: String,
+    is_in_finder: bool,
+    pub(crate) finder_error: Option<String>,
 }
 
 impl SettingsForm {
@@ -24,6 +26,8 @@ impl SettingsForm {
             saved: settings.clone(),
             password: settings.password.clone().unwrap_or_default(),
             port: settings.port.to_string(),
+            is_in_finder: finder::is_installed(),
+            finder_error: None,
         }
     }
 
@@ -31,15 +35,16 @@ impl SettingsForm {
         let close = Message::Main(MainMessage::CloseSettings);
         let (save, port_hint) = match self.parse() {
             None => (None, text(texts.port_error).style(text::danger)),
-            Some(settings) if settings == self.saved => (
-                Some(close.clone()),
-                text(texts.port_hint).style(style::muted),
-            ),
-            Some(_) if is_busy => (None, text(texts.busy).style(text::warning)),
-            Some(settings) => (
-                Some(Message::ApplySettings(settings)),
-                text(texts.port_hint).style(style::muted),
-            ),
+            Some(settings) if is_busy && settings != self.saved => {
+                (None, text(texts.busy).style(text::warning))
+            }
+            Some(settings) => {
+                let save = Message::SaveSettings {
+                    settings,
+                    is_in_finder: self.is_in_finder,
+                };
+                (Some(save), text(texts.port_hint).style(style::muted))
+            }
         };
         let password = text_input("", &self.password)
             .id(Self::FIRST_FIELD)
@@ -66,7 +71,8 @@ impl SettingsForm {
                 text(texts.password_hint).style(style::muted),
             ),
             view_field(texts.port, port, port_hint),
-        ];
+        ]
+        .extend(finder::IS_AVAILABLE.then(|| self.view_finder_action(texts)));
         let actions = row![
             controls::text_button(texts.save)
                 .style(style::primary)
@@ -80,6 +86,27 @@ impl SettingsForm {
             fields.spacing(style::LARGE).padding(style::LARGE),
             actions.spacing(style::SMALL),
         )
+    }
+
+    fn view_finder_action(&self, texts: &'static Texts) -> Element<'_, Message> {
+        let toggle = checkbox(self.is_in_finder)
+            .label(texts.finder_action)
+            .size(style::CHECKBOX_SIZE)
+            .text_size(style::BODY_SIZE)
+            .spacing(style::SMALL)
+            .style(style::check)
+            .on_toggle(|is_in_finder| {
+                edit(Self {
+                    is_in_finder,
+                    finder_error: None,
+                    ..self.clone()
+                })
+            });
+        let hint = match &self.finder_error {
+            Some(error) => controls::detail(error).style(text::danger),
+            None => controls::detail(texts.finder_action_hint).style(style::muted),
+        };
+        column![toggle, hint].spacing(style::SMALL).into()
     }
 
     /// Returns `None` if the port is not valid.
@@ -120,6 +147,8 @@ mod tests {
                 saved: Settings::default(),
                 password: password.to_owned(),
                 port: port.to_owned(),
+                is_in_finder: false,
+                finder_error: None,
             };
             form.parse()
         };
