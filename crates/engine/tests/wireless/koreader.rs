@@ -24,6 +24,8 @@ pub(crate) enum Event {
 pub(crate) struct Profile {
     pub(crate) password: Option<&'static str>,
     pub(crate) shelf: Vec<Value>,
+    pub(crate) store_id: Option<&'static str>,
+    pub(crate) free_bytes: u64,
     /// The reasons to refuse the next books with.
     pub(crate) refusals: VecDeque<&'static str>,
     /// Whether it leaves as soon as a book starts to arrive.
@@ -56,11 +58,16 @@ impl KoReader {
             match opcode {
                 Opcode::GET_INITIALIZATION_INFO => self.introduce(&request).await,
                 Opcode::GET_DEVICE_INFORMATION => {
-                    let device_info =
-                        json!({"device_name": "KOReader (Test)", "device_store_uuid": null});
+                    let device_info = json!({
+                        "device_name": "KOReader (Test)",
+                        "device_store_uuid": self.profile.store_id,
+                    });
                     self.accept(json!({ "device_info": device_info })).await;
                 }
-                Opcode::FREE_SPACE => self.accept(json!({"free_space_on_device": 1024})).await,
+                Opcode::FREE_SPACE => {
+                    let bytes = self.profile.free_bytes;
+                    self.accept(json!({"free_space_on_device": bytes})).await;
+                }
                 Opcode::GET_BOOK_COUNT => {
                     let books = self.profile.shelf.clone();
                     self.accept(json!({"count": books.len()})).await;
@@ -90,7 +97,7 @@ impl KoReader {
     /// taps "Disconnect".
     pub(crate) async fn confirm_and_disconnect(&mut self) {
         self.receive().await;
-        self.accept(json!([])).await;
+        self.accept(json!({"free_space_on_device": 0})).await;
         self.send(Opcode::NOOP, json!([])).await;
     }
 
@@ -117,7 +124,9 @@ impl KoReader {
             self.stream.shutdown().await.unwrap();
             return Some(Event::Closed);
         }
-        let length = usize::try_from(request["length"].as_u64().unwrap()).unwrap();
+        let length = request["length"].as_u64().unwrap();
+        self.profile.free_bytes = self.profile.free_bytes.saturating_sub(length);
+        let length = usize::try_from(length).unwrap();
         while self.received.len() < length {
             assert_ne!(self.stream.read_buf(&mut self.received).await.unwrap(), 0);
         }

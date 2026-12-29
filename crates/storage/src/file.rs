@@ -14,11 +14,12 @@ pub(crate) fn load<T: Default, E: Display>(
     path: &Path,
     parse: impl FnOnce(&str) -> Result<T, E>,
 ) -> Result<T, StorageError> {
-    let content = match fs::read_to_string(path) {
+    let content = match fs::read(path) {
         Ok(content) => content,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(T::default()),
         Err(error) => return Err(io_error(path)(error)),
     };
+    let content = String::from_utf8(content).map_err(|error| damaged(path, &error))?;
     parse(&content).map_err(|error| damaged(path, &error))
 }
 
@@ -50,5 +51,23 @@ fn damaged(path: &Path, reason: &impl Display) -> StorageError {
     StorageError::Damaged {
         path: path.to_owned(),
         reason: reason.to_string(),
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::{convert::Infallible, os::unix::fs::PermissionsExt};
+
+    use super::*;
+
+    #[test]
+    fn only_the_owner_can_read_what_is_saved() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("settings.toml");
+
+        save(&path, Ok::<_, Infallible>("password".to_owned())).unwrap();
+
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o077, 0);
     }
 }

@@ -28,7 +28,8 @@ pub(crate) fn view<'a>(stage: &'a Stage, texts: &'static Texts) -> Element<'a, M
     match stage {
         Stage::Starting(_) => view_wait(texts.starting),
         Stage::Running(screen) => view_main(screen, texts),
-        Stage::Closing => view_wait(texts.closing),
+        Stage::Closing { is_sending: false } => view_wait(texts.closing),
+        Stage::Closing { is_sending: true } => view_wait(texts.closing_after_book),
         Stage::Failed(error, _) => failure::view(error, texts),
     }
 }

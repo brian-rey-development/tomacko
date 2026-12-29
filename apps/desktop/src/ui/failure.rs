@@ -13,8 +13,7 @@ use crate::{app::Message, texts::Texts};
 const ICON_SIZE: f32 = 24.0;
 
 pub(super) fn view<'a>(error: &EngineError, texts: &'static Texts) -> Element<'a, Message> {
-    let cause = system_error(error)
-        .map(|cause| controls::detail(cause).style(style::muted).center().into());
+    let cause = system_error(error).map(|cause| controls::detail(cause).style(style::muted).into());
     let retry = controls::text_button(texts.try_again)
         .style(style::primary)
         .on_press(Message::Start);

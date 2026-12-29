@@ -61,4 +61,15 @@ impl Snapshot {
             _ => false,
         }
     }
+
+    /// Returns whether there was a change to show.
+    pub(crate) const fn set_free_bytes(&mut self, bytes: u64) -> bool {
+        match &mut self.link {
+            Link::Connected { device, .. } if device.free_bytes != bytes => {
+                device.free_bytes = bytes;
+                true
+            }
+            _ => false,
+        }
+    }
 }

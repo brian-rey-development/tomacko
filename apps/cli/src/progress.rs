@@ -63,9 +63,15 @@ impl Progress {
         if self.items.is_empty() && !items.is_empty() {
             print_instructions(&snapshot);
         }
-        if self.link != snapshot.link {
+        if !is_same_link(&self.link, &snapshot.link) {
             print_link(&snapshot.link);
         }
+        self.update_items(items);
+        self.link = snapshot.link;
+    }
+
+    /// Prints the books that were delivered or failed since the last time.
+    pub(crate) fn update_items(&mut self, items: &[QueueItem]) {
         for (position, item) in items.iter().enumerate() {
             let previous = self.items.get(position).map(|item| &item.status);
             if previous != Some(&item.status) {
@@ -73,7 +79,6 @@ impl Progress {
             }
         }
         self.items = items.to_vec();
-        self.link = snapshot.link;
     }
 }
 
@@ -85,8 +90,10 @@ pub(crate) fn unsent_count(items: &[QueueItem]) -> usize {
         .count()
 }
 
-/// Prints a line. Unlike `println!`, it does not panic if the pipe is closed.
+/// Prints a line. Unlike `println!`, it does not panic if the pipe is closed and
+/// does not let the title of a book control the terminal.
 pub(crate) fn print(line: impl Display) {
+    let line = line.to_string().replace(char::is_control, " ");
     let _ = writeln!(io::stdout(), "{line}");
 }
 
@@ -117,8 +124,20 @@ fn print_instructions(snapshot: &Snapshot) {
         ));
     } else {
         print(format_args!(
-            "Another program, maybe calibre, blocks discovery: enter {addresses} as server address."
+            "Another program, maybe calibre or the window of Tomacko, blocks discovery. Close it or \
+             enter {addresses} as server address."
         ));
+    }
+}
+
+/// Whether there is nothing new to tell, such as when only the free space of the
+/// device changed.
+fn is_same_link(one: &Link, other: &Link) -> bool {
+    match (one, other) {
+        (Link::Connected { device: one, .. }, Link::Connected { device: other, .. }) => {
+            one.name == other.name
+        }
+        _ => one == other,
     }
 }
 

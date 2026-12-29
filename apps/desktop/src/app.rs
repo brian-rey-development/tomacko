@@ -31,7 +31,9 @@ pub(crate) enum Stage {
     /// Holds the files that arrive before the engine is ready.
     Starting(Vec<PathBuf>),
     Running(Box<MainScreen>),
-    Closing,
+    Closing {
+        is_sending: bool,
+    },
     /// Keeps the files for the next attempt.
     Failed(Arc<EngineError>, Vec<PathBuf>),
 }
@@ -79,6 +81,7 @@ impl App {
 
     pub(crate) fn update(&mut self, message: Message) -> Task<Message> {
         match message {
+            // Only the screen of a failed start can ask for this.
             Message::Start => {
                 let files = match &mut self.stage {
                     Stage::Failed(_, files) => mem::take(files),
@@ -128,6 +131,7 @@ impl App {
                     ..
                 }) => match key {
                     key::Named::Escape => Some(Message::Main(MainMessage::CloseSettings)),
+                    key::Named::Enter => Some(Message::Start),
                     key::Named::Tab if modifiers.shift() => Some(Message::FocusPrevious),
                     key::Named::Tab => Some(Message::FocusNext),
                     _ => None,
@@ -216,12 +220,13 @@ impl App {
 
     fn close(&mut self) -> Task<Message> {
         self.receiver = None;
-        match mem::replace(&mut self.stage, Stage::Closing) {
+        let is_sending = matches!(&self.stage, Stage::Running(screen) if screen.is_sending());
+        match mem::replace(&mut self.stage, Stage::Closing { is_sending }) {
             Stage::Running(screen) => exit_after(Some(screen.into_engine())),
             // It exits as soon as it finishes starting.
             Stage::Starting(_) => Task::none(),
             // A second request exits without waiting.
-            Stage::Closing | Stage::Failed(..) => iced::exit(),
+            Stage::Closing { .. } | Stage::Failed(..) => iced::exit(),
         }
     }
 }
