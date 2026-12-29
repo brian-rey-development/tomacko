@@ -13,11 +13,11 @@ use crate::{Device, error::SessionError};
 /// The calibre version to pose as. `KOReader` changes its behavior before 4.18.
 const CALIBRE_VERSION: [u16; 3] = [7, 0, 0];
 
-/// More than any device has. They keep a malicious one from filling the memory.
+/// Limits on the memory a malicious device can take.
 const MAX_BOOKS: usize = 50_000;
 const MAX_PATH_BYTES: usize = 1024;
 
-/// Time for the device to read why it was turned away before hanging up.
+/// How long to wait for the device to hang up after a wrong password.
 const GOODBYE_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// A device that introduced itself and is ready to receive books.

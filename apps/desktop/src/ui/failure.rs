@@ -1,4 +1,4 @@
-//! Why the application could not start.
+//! The screen shown when the engine cannot start.
 
 use iced::{
     Center, Element,
@@ -7,24 +7,27 @@ use iced::{
 use inkferry_engine::EngineError;
 use inkferry_storage::StorageError;
 
-use super::{
-    controls,
-    icon::Icon,
-    style::{self, Tone},
-};
+use super::{controls, icon::Icon, style};
 use crate::{app::Message, texts::Texts};
 
+const ICON_SIZE: f32 = 32.0;
+
 pub(super) fn view<'a>(error: &EngineError, texts: &'static Texts) -> Element<'a, Message> {
-    let detail =
-        detail(error).map(|detail| controls::detail(detail).style(style::muted).center().into());
+    let cause = system_error(error)
+        .map(|cause| controls::detail(cause).style(style::muted).center().into());
+    let retry = controls::large_button(texts.try_again)
+        .style(style::primary)
+        .on_press(Message::Start);
     let content = column![
-        controls::tile(Icon::Warning, Tone::Danger),
+        Icon::TRIANGLE_ALERT.view(ICON_SIZE).style(text::danger),
         controls::title(texts.cannot_start),
         text(describe(error, texts)).center(),
     ]
-    .extend(detail)
-    .push(controls::primary_button(Icon::Retry, texts.try_again).on_press(Message::Start));
-    center(content.spacing(style::MEDIUM).align_x(Center)).into()
+    .extend(cause)
+    .push(retry);
+    center(content.spacing(style::MEDIUM).align_x(Center))
+        .padding(style::LARGE)
+        .into()
 }
 
 fn describe(error: &EngineError, texts: &'static Texts) -> String {
@@ -39,8 +42,7 @@ fn describe(error: &EngineError, texts: &'static Texts) -> String {
     }
 }
 
-/// What the system says about it, in its own words.
-fn detail(error: &EngineError) -> Option<String> {
+fn system_error(error: &EngineError) -> Option<String> {
     match error {
         EngineError::NoPort { source, .. }
         | EngineError::Storage(StorageError::Io { source, .. }) => Some(source.to_string()),

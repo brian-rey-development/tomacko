@@ -3,7 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
-mod desk;
+mod main_screen;
 mod texts;
 mod ui;
 
@@ -31,7 +31,7 @@ fn main() -> iced::Result {
         .window(window::Settings {
             size: WINDOW_SIZE,
             min_size: Some(MIN_WINDOW_SIZE),
-            // The device has to be told before leaving.
+            // `App` exits once the device is disconnected.
             exit_on_close_request: false,
             ..window::Settings::default()
         })

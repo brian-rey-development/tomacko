@@ -1,6 +1,5 @@
-//! Every word the window shows, in every language it speaks.
+//! The texts of the interface, in English and Spanish.
 
-/// The interface in one language. A missing text does not compile.
 #[derive(Debug)]
 pub(crate) struct Texts {
     pub(crate) starting: &'static str,
@@ -14,9 +13,7 @@ pub(crate) struct Texts {
     pub(crate) try_again: &'static str,
 
     pub(crate) waiting: &'static str,
-    pub(crate) same_network: &'static str,
-    /// How to connect, in order.
-    pub(crate) steps: [&'static str; 2],
+    pub(crate) how_to_connect: &'static str,
     pub(crate) manual_address: fn(&str) -> String,
     pub(crate) no_network: &'static str,
     pub(crate) not_discoverable: &'static str,
@@ -31,10 +28,14 @@ pub(crate) struct Texts {
     pub(crate) drop_books: &'static str,
     pub(crate) add_books: &'static str,
     pub(crate) add_folder: &'static str,
-    pub(crate) books: &'static str,
-    pub(crate) pending: &'static str,
+    pub(crate) count_to_send: fn(usize) -> String,
+    pub(crate) count_sent: fn(usize) -> String,
+    pub(crate) count_failed: fn(usize) -> String,
     pub(crate) remove_sent: &'static str,
+    pub(crate) pending: &'static str,
+    pub(crate) sending: &'static str,
     pub(crate) sent: &'static str,
+    pub(crate) failed: &'static str,
     pub(crate) remove: &'static str,
     pub(crate) unsupported_format: &'static str,
     pub(crate) unreadable: &'static str,
@@ -81,9 +82,13 @@ static ENGLISH: Texts = Texts {
     try_again: "Try again",
 
     waiting: "Waiting for your e-reader",
-    same_network: "It has to be on this same Wi-Fi network",
-    steps: ["In KOReader, open Tools > Calibre", "Tap Connect"],
-    manual_address: |address| format!("If it finds nothing, enter {address} as server address."),
+    how_to_connect: "In KOReader, open Tools > Calibre and tap Connect.",
+    manual_address: |address| {
+        format!(
+            "It has to be on the same Wi-Fi network as this computer. If it does not find it, \
+             enter {address} as server address."
+        )
+    },
     no_network: "This computer is not connected to any network.",
     not_discoverable: "Another program, maybe calibre, keeps your e-reader from finding this \
                        computer. Close it or enter the address by hand.",
@@ -93,15 +98,19 @@ static ENGLISH: Texts = Texts {
     disconnect: "Disconnect",
     disconnecting: "Disconnecting…",
 
-    no_books: "Add the books you want to read",
-    formats: "EPUB, PDF, MOBI, FB2, CBZ and every format KOReader opens",
+    no_books: "No books to send",
+    formats: "KOReader opens EPUB, PDF, MOBI, FB2, CBZ and more",
     drop_books: "Drop to add them",
     add_books: "Add books",
     add_folder: "Add folder",
-    books: "Books",
-    pending: "Pending",
+    count_to_send: |count| format!("{count} to send"),
+    count_sent: |count| format!("{count} sent"),
+    count_failed: |count| format!("{count} failed"),
     remove_sent: "Clear sent",
+    pending: "Pending",
+    sending: "Sending",
     sent: "Sent",
+    failed: "Failed",
     remove: "Remove",
     unsupported_format: "Your e-reader does not open this format",
     unreadable: "The file was moved, changed or cannot be read",
@@ -113,7 +122,7 @@ static ENGLISH: Texts = Texts {
     invalid_name: "the name has invalid characters",
     no_permission: "it cannot be read",
     more_rejected: |count| format!("And {count} more that could not be added"),
-    dismiss: "Got it",
+    dismiss: "Dismiss",
 
     settings: "Settings",
     password: "Password",
@@ -140,10 +149,12 @@ static SPANISH: Texts = Texts {
     try_again: "Reintentar",
 
     waiting: "Esperando a tu lector",
-    same_network: "Tiene que estar en esta misma red Wi-Fi",
-    steps: ["En KOReader, abrí Herramientas > Calibre", "Tocá Conectar"],
+    how_to_connect: "En KOReader, abrí Herramientas > Calibre y tocá Conectar.",
     manual_address: |address| {
-        format!("Si no encuentra nada, poné {address} como dirección del servidor.")
+        format!(
+            "Tiene que estar en la misma red Wi-Fi que esta computadora. Si no la encuentra, \
+             poné {address} como dirección del servidor."
+        )
     },
     no_network: "Esta computadora no está conectada a ninguna red.",
     not_discoverable: "Otro programa, quizás calibre, impide que tu lector encuentre esta \
@@ -154,15 +165,25 @@ static SPANISH: Texts = Texts {
     disconnect: "Desconectar",
     disconnecting: "Desconectando…",
 
-    no_books: "Agregá los libros que querés leer",
-    formats: "EPUB, PDF, MOBI, FB2, CBZ y todo lo que abre KOReader",
+    no_books: "No hay libros para enviar",
+    formats: "KOReader abre EPUB, PDF, MOBI, FB2, CBZ y más",
     drop_books: "Soltá para agregarlos",
     add_books: "Agregar libros",
     add_folder: "Agregar carpeta",
-    books: "Libros",
-    pending: "Pendiente",
+    count_to_send: |count| format!("{count} por enviar"),
+    count_sent: |count| {
+        if count == 1 {
+            "1 enviado".to_owned()
+        } else {
+            format!("{count} enviados")
+        }
+    },
+    count_failed: |count| format!("{count} con error"),
     remove_sent: "Quitar enviados",
+    pending: "Pendiente",
+    sending: "Enviando",
     sent: "Enviado",
+    failed: "Con error",
     remove: "Quitar",
     unsupported_format: "Tu lector no abre este formato",
     unreadable: "El archivo se movió, cambió o no se puede leer",
@@ -174,7 +195,7 @@ static SPANISH: Texts = Texts {
     invalid_name: "el nombre tiene caracteres inválidos",
     no_permission: "no se puede leer",
     more_rejected: |count| format!("Y {count} más que no se pudieron agregar"),
-    dismiss: "Entendido",
+    dismiss: "Cerrar",
 
     settings: "Ajustes",
     password: "Contraseña",

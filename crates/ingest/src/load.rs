@@ -10,8 +10,7 @@ use tracing::warn;
 
 use crate::{IngestError, Rejected, epub};
 
-/// Reads a book from disk. Metadata is best effort: a book that hides or lacks
-/// it gets the name of its file as title.
+/// Reads a book from disk. Without a readable title, it uses the file name.
 pub fn load(path: PathBuf) -> Result<Book, Rejected> {
     match read(&path) {
         Ok(contents) => Ok(Book {

@@ -1,5 +1,4 @@
-//! Everything that talks to the device: how it finds this computer, how it
-//! introduces itself and how it receives its books.
+//! The server: discovery, handshakes and the session with the device.
 
 mod connection;
 pub(crate) mod discovery;
@@ -34,7 +33,7 @@ const PORT_ATTEMPTS: u16 = 10;
 const MAX_HANDSHAKES: usize = 8;
 const RETRY_DELAY: Duration = Duration::from_millis(500);
 
-/// Enough for a slow device with thousands of books.
+/// A slow device with thousands of books takes a while to list them.
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Listens on the first free port, starting from the preferred one.
@@ -98,7 +97,7 @@ impl Server {
         }
     }
 
-    /// Returns the device, or records why it could not come in.
+    /// Returns the device, or records why the handshake failed.
     fn admit(&self, outcome: Result<Result<Peer, SessionError>, JoinError>) -> Option<Peer> {
         match outcome {
             Ok(Ok(peer)) => return Some(peer),

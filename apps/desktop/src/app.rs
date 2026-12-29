@@ -1,4 +1,4 @@
-//! The life of the application: starting, restarting and closing.
+//! Starts, restarts and stops the engine, and tells which screen to show.
 
 use std::{mem, path::PathBuf, sync::Arc};
 
@@ -13,7 +13,7 @@ use inkferry_engine::{Engine, EngineConfig, EngineError};
 use inkferry_storage::{Location, QueueFile, Settings};
 
 use crate::{
-    desk::{Desk, DeskMessage},
+    main_screen::{MainMessage, MainScreen},
     texts::Texts,
     ui,
 };
@@ -25,9 +25,9 @@ pub(crate) struct App {
 }
 
 pub(crate) enum Stage {
-    /// Keeps the files that are dropped in the meantime.
+    /// Holds the files dropped before the engine is ready.
     Starting(Vec<PathBuf>),
-    Running(Box<Desk>),
+    Running(Box<MainScreen>),
     Closing,
     Failed(Arc<EngineError>),
 }
@@ -36,7 +36,7 @@ pub(crate) enum Stage {
 pub(crate) enum Message {
     Start,
     Started(Result<Started, Arc<EngineError>>),
-    Desk(DeskMessage),
+    Main(MainMessage),
     ApplySettings(Settings),
     SystemThemeChanged(theme::Mode),
     FocusNext,
@@ -68,7 +68,7 @@ impl App {
                 launch(start(None))
             }
             Message::Started(outcome) => self.finish_starting(outcome),
-            Message::Desk(message) => self.update_desk(message),
+            Message::Main(message) => self.update_screen(message),
             Message::ApplySettings(settings) => self.restart(settings),
             Message::SystemThemeChanged(mode) => {
                 self.theme = ui::theme(mode);
@@ -94,13 +94,13 @@ impl App {
             system::theme_changes().map(Message::SystemThemeChanged),
             event::listen_with(|event, _, _| match event {
                 Event::Window(window::Event::CloseRequested) => Some(Message::CloseRequested),
-                Event::Window(event) => DeskMessage::from_window(event).map(Message::Desk),
+                Event::Window(event) => MainMessage::from_window(event).map(Message::Main),
                 Event::Keyboard(keyboard::Event::KeyPressed {
                     key: Key::Named(key),
                     modifiers,
                     ..
                 }) => match key {
-                    key::Named::Escape => Some(Message::Desk(DeskMessage::CloseSettings)),
+                    key::Named::Escape => Some(Message::Main(MainMessage::CloseSettings)),
                     key::Named::Tab if modifiers.shift() => Some(Message::FocusPrevious),
                     key::Named::Tab => Some(Message::FocusNext),
                     _ => None,
@@ -118,10 +118,10 @@ impl App {
         };
         match outcome {
             Ok(started) => {
-                let (mut desk, changes) = Desk::new(started);
-                let adding = desk.update(DeskMessage::Add(early_files));
-                self.stage = Stage::Running(Box::new(desk));
-                Task::batch([changes, adding]).map(Message::Desk)
+                let (mut screen, changes) = MainScreen::new(started);
+                let adding = screen.update(MainMessage::Add(early_files));
+                self.stage = Stage::Running(Box::new(screen));
+                Task::batch([changes, adding]).map(Message::Main)
             }
             Err(error) => {
                 self.stage = Stage::Failed(error);
@@ -130,10 +130,10 @@ impl App {
         }
     }
 
-    fn update_desk(&mut self, message: DeskMessage) -> Task<Message> {
+    fn update_screen(&mut self, message: MainMessage) -> Task<Message> {
         match (&mut self.stage, message) {
-            (Stage::Running(desk), message) => return desk.update(message).map(Message::Desk),
-            (Stage::Starting(files), DeskMessage::Add(paths)) => files.extend(paths),
+            (Stage::Running(screen), message) => return screen.update(message).map(Message::Main),
+            (Stage::Starting(files), MainMessage::Add(paths)) => files.extend(paths),
             _ => {}
         }
         Task::none()
@@ -141,8 +141,8 @@ impl App {
 
     fn restart(&mut self, settings: Settings) -> Task<Message> {
         match mem::replace(&mut self.stage, Stage::Starting(Vec::new())) {
-            Stage::Running(desk) => {
-                let engine = desk.into_engine();
+            Stage::Running(screen) => {
+                let engine = screen.into_engine();
                 launch(async move {
                     stop(engine).await;
                     start(Some(settings)).await
@@ -157,10 +157,10 @@ impl App {
 
     fn close(&mut self) -> Task<Message> {
         match mem::replace(&mut self.stage, Stage::Closing) {
-            Stage::Running(desk) => exit_after(Some(desk.into_engine())),
+            Stage::Running(screen) => exit_after(Some(screen.into_engine())),
             // It exits as soon as it finishes starting.
             Stage::Starting(_) => Task::none(),
-            // Asking twice means not wanting to wait.
+            // A second request exits without waiting.
             Stage::Closing | Stage::Failed(_) => iced::exit(),
         }
     }
@@ -172,8 +172,8 @@ fn launch(
     Task::perform(start, |outcome| Message::Started(outcome.map_err(Arc::new)))
 }
 
-/// Starts with the saved settings or with new ones, which are only saved once
-/// they prove to work.
+/// Starts with the saved settings or with new ones, which are only saved if the
+/// engine starts.
 async fn start(new_settings: Option<Settings>) -> Result<Started, EngineError> {
     let location = Location::of_current_user()?;
     let settings = match &new_settings {

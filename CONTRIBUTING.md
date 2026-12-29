@@ -28,10 +28,10 @@ cargo test --workspace
 
 - Texts live in `texts.rs` and styles in `ui/style.rs`.
 - One primary action per screen.
-- Blue is for what can be done or is going on. Green, amber and red are for
+- Blue is for the primary action and progress. Green, amber and red are for
   success, warnings and errors.
-- Icons come from [Lucide](https://lucide.dev) and always have a label. Those that
-  only show it under the pointer are for well known actions.
+- Icons show a state or an action, never decorate. Without a visible label, they
+  show it under the pointer.
 
 ## Tests
 

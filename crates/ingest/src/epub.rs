@@ -1,5 +1,5 @@
-//! Reads the metadata of an EPUB, which lives in its package document. Real
-//! books break the standard in many ways, so this accepts all it can.
+//! Reads the metadata of an EPUB, which lives in its package document. Many
+//! books break the standard, so the parser is tolerant.
 
 mod package;
 mod xml;
@@ -18,8 +18,7 @@ use zip::{ZipArchive, result::ZipError};
 
 const CONTAINER_PATH: &str = "META-INF/container.xml";
 
-/// Far beyond any real package document, it keeps a malicious one from
-/// exhausting the memory.
+/// Limits the memory a malicious file can take. Real documents are far smaller.
 const MAX_DOCUMENT_BYTES: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug, Error)]

@@ -1,5 +1,5 @@
-//! The domain: what a book is, where it stands in the queue and how it is named
-//! on the device. Nothing here touches the disk or the network.
+//! Books, their formats, the delivery queue and the paths on the device. There
+//! is no I/O here.
 
 mod book;
 mod format;

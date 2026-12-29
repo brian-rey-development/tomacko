@@ -1,117 +1,76 @@
-//! Whether an e-reader is connected and, if not, how to connect it.
+//! The state of the connection and, while there is none, how to connect.
 
 use iced::{
-    Center, Element, Fill,
-    widget::{Column, Row, center, column, container, row, text, text::Wrapping},
+    Element, Fill,
+    widget::{column, container, row, text, text::Wrapping},
 };
 use inkferry_engine::{Device, Link, LinkFailure, Snapshot};
 
-use super::{
-    controls,
-    icon::Icon,
-    style::{self, Tone},
-};
-use crate::{desk::DeskMessage, texts::Texts};
+use super::{controls, icon::Icon, style};
+use crate::{main_screen::MainMessage, texts::Texts};
 
 const BYTES_PER_GB: u64 = 1_000_000_000;
-const STEP_SIZE: f32 = 22.0;
+const ICON_SIZE: f32 = 26.0;
 
-pub(crate) fn view<'a>(snapshot: &'a Snapshot, texts: &'static Texts) -> Element<'a, DeskMessage> {
+pub(crate) fn view<'a>(snapshot: &'a Snapshot, texts: &'static Texts) -> Element<'a, MainMessage> {
     let content = match &snapshot.link {
-        Link::Waiting { last_failure } => view_waiting(snapshot, *last_failure, texts),
+        Link::Waiting { last_failure } => {
+            let warning = warning(snapshot, *last_failure, texts)
+                .map(|warning| controls::detail(warning).style(text::warning).into());
+            let description = column![
+                controls::title(texts.waiting),
+                text(texts.how_to_connect),
+                controls::detail(manual_address(snapshot, texts)).style(style::muted),
+            ];
+            row![
+                Icon::WIFI.view(ICON_SIZE).style(style::muted),
+                description
+                    .extend(warning)
+                    .spacing(style::SMALL)
+                    .width(Fill),
+                view_settings(texts),
+            ]
+        }
         Link::Connected {
             device,
             is_ejecting,
-        } => view_connected(device, *is_ejecting, texts).into(),
+        } => row![
+            Icon::TABLET.view(ICON_SIZE).style(text::success),
+            view_device(device, texts),
+            view_settings(texts),
+            view_disconnect(*is_ejecting, texts),
+        ],
     };
-    controls::card(content).padding(style::CARD_PADDING).into()
+    content.spacing(style::MEDIUM).into()
 }
 
-fn view_waiting<'a>(
-    snapshot: &Snapshot,
-    last_failure: Option<LinkFailure>,
-    texts: &'static Texts,
-) -> Element<'a, DeskMessage> {
-    let steps = texts
-        .steps
-        .iter()
-        .enumerate()
-        .map(|(index, step)| view_step(index + 1, step));
-    column![
-        view_title(
-            controls::tile(Icon::Wifi, Tone::Accent).into(),
-            texts.waiting,
-            texts.same_network.to_owned(),
-            row![view_settings(texts)],
-        ),
-        Column::with_children(steps).spacing(style::SMALL),
-        controls::detail(manual_address(snapshot, texts)).style(style::muted),
-    ]
-    .extend(
-        warning(snapshot, last_failure, texts)
-            .map(|warning| controls::warning(controls::detail(warning), None).into()),
-    )
-    .spacing(style::MEDIUM)
-    .into()
+fn view_device<'a>(device: &'a Device, texts: &'static Texts) -> Element<'a, MainMessage> {
+    let free_space = (texts.connected)(&gigabytes(device.free_bytes));
+    let description = column![
+        controls::title(&device.name).wrapping(Wrapping::None),
+        controls::detail(free_space).style(style::muted),
+    ];
+    container(description).width(Fill).clip(true).into()
 }
 
-fn view_connected<'a>(
-    device: &'a Device,
-    is_ejecting: bool,
-    texts: &'static Texts,
-) -> Row<'a, DeskMessage> {
+fn view_disconnect(is_ejecting: bool, texts: &'static Texts) -> Element<'static, MainMessage> {
     let (label, action) = if is_ejecting {
         (texts.disconnecting, None)
     } else {
-        (texts.disconnect, Some(DeskMessage::Eject))
+        (texts.disconnect, Some(MainMessage::Eject))
     };
-    view_title(
-        controls::tile(Icon::BookOpen, Tone::Success).into(),
-        &device.name,
-        (texts.connected)(&gigabytes(device.free_bytes)),
-        row![
-            view_settings(texts),
-            controls::small_button(Icon::Plug, label).on_press_maybe(action),
-        ],
-    )
-}
-
-fn view_title<'a>(
-    icon: Element<'a, DeskMessage>,
-    title: &'a str,
-    detail: String,
-    actions: Row<'a, DeskMessage>,
-) -> Row<'a, DeskMessage> {
-    let names = column![
-        controls::title(title).wrapping(Wrapping::None),
-        controls::detail(detail).style(style::muted),
-    ];
-    row![
-        icon,
-        container(names).width(Fill).clip(true),
-        actions.spacing(style::SMALL).align_y(Center),
-    ]
-    .spacing(style::MEDIUM)
-    .align_y(Center)
-}
-
-fn view_step(number: usize, step: &'static str) -> Element<'static, DeskMessage> {
-    let number = center(controls::detail(number).font(style::BOLD))
-        .width(STEP_SIZE)
-        .height(STEP_SIZE)
-        .style(|theme| Tone::Accent.area(theme));
-    row![number, text(step)]
-        .spacing(style::MEDIUM)
-        .align_y(Center)
+    controls::small_button(label)
+        .style(style::outlined)
+        .on_press_maybe(action)
         .into()
 }
 
-fn view_settings(texts: &'static Texts) -> Element<'static, DeskMessage> {
-    controls::icon_button(Icon::Settings, texts.settings, DeskMessage::OpenSettings)
+fn view_settings(texts: &'static Texts) -> Element<'static, MainMessage> {
+    controls::icon_button(Icon::SETTINGS, texts.settings, MainMessage::OpenSettings)
 }
 
-/// What keeps the device from connecting, as far as it is known. A device that
-/// failed did find this computer, so its failure says more than any obstacle.
+/// A device that failed to connect did find this computer, so its failure goes
+/// before the discovery problem.
 fn warning(
     snapshot: &Snapshot,
     last_failure: Option<LinkFailure>,
@@ -132,7 +91,7 @@ fn manual_address(snapshot: &Snapshot, texts: &'static Texts) -> String {
     if addresses.is_empty() {
         return texts.no_network.to_owned();
     }
-    (texts.manual_address)(&addresses.join(" / "))
+    (texts.manual_address)(&addresses.join(", "))
 }
 
 fn gigabytes(bytes: u64) -> String {

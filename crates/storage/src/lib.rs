@@ -1,4 +1,4 @@
-//! What survives between runs: the settings and the queue.
+//! The files that hold the settings and the queue.
 
 mod error;
 mod file;

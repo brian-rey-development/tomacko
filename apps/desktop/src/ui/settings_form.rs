@@ -1,4 +1,4 @@
-//! The settings while they are being edited.
+//! The form to edit the settings.
 
 use iced::{
     Element,
@@ -6,12 +6,8 @@ use iced::{
 };
 use inkferry_storage::Settings;
 
-use super::{
-    controls,
-    icon::Icon,
-    style::{self, Tone},
-};
-use crate::{app::Message, desk::DeskMessage, texts::Texts};
+use super::{controls, style};
+use crate::{app::Message, main_screen::MainMessage, texts::Texts};
 
 #[derive(Debug, Clone)]
 pub(crate) struct SettingsForm {
@@ -32,20 +28,14 @@ impl SettingsForm {
     }
 
     pub(crate) fn view(&self, is_busy: bool, texts: &'static Texts) -> Element<'_, Message> {
-        let close = Message::Desk(DeskMessage::CloseSettings);
+        let close = Message::Main(MainMessage::CloseSettings);
         let (save, port_hint) = match self.parse() {
-            None => (
-                None,
-                text(texts.port_error).style(|theme| Tone::Danger.text(theme)),
-            ),
+            None => (None, text(texts.port_error).style(text::danger)),
             Some(settings) if settings == self.saved => (
                 Some(close.clone()),
                 text(texts.port_hint).style(style::muted),
             ),
-            Some(_) if is_busy => (
-                None,
-                text(texts.busy).style(|theme| Tone::Warning.text(theme)),
-            ),
+            Some(_) if is_busy => (None, text(texts.busy).style(text::warning)),
             Some(settings) => (
                 Some(Message::ApplySettings(settings)),
                 text(texts.port_hint).style(style::muted),
@@ -70,28 +60,29 @@ impl SettingsForm {
             })
             .on_submit_maybe(save.clone());
         let fields = column![
-            field(
-                Icon::Lock,
+            view_field(
                 texts.password,
                 password,
-                text(texts.password_hint).style(style::muted)
+                text(texts.password_hint).style(style::muted),
             ),
-            field(Icon::Port, texts.port, port, port_hint),
+            view_field(texts.port, port, port_hint),
         ];
         let actions = row![
-            controls::primary_button(Icon::Check, texts.save).on_press_maybe(save),
-            controls::secondary_button(Icon::Cross, texts.cancel).on_press(close),
+            controls::large_button(texts.save)
+                .style(style::primary)
+                .on_press_maybe(save),
+            controls::large_button(texts.cancel)
+                .style(style::outlined)
+                .on_press(close),
         ];
-        column![
+        controls::page(
             controls::title(texts.settings),
-            controls::card(fields.spacing(style::LARGE)).padding(style::CARD_PADDING),
+            fields.spacing(style::LARGE).padding(style::LARGE),
             actions.spacing(style::MEDIUM),
-        ]
-        .spacing(style::LARGE)
-        .into()
+        )
     }
 
-    /// The settings, if what was typed makes sense.
+    /// Returns `None` if the port is not valid.
     fn parse(&self) -> Option<Settings> {
         Some(Settings {
             port: self.port.trim().parse().ok().filter(|port| *port > 0)?,
@@ -101,17 +92,16 @@ impl SettingsForm {
 }
 
 fn edit(form: SettingsForm) -> Message {
-    Message::Desk(DeskMessage::EditSettings(form))
+    Message::Main(MainMessage::EditSettings(form))
 }
 
-fn field<'a>(
-    icon: Icon,
+fn view_field<'a>(
     label: &'static str,
     input: TextInput<'a, Message>,
     hint: Text<'a>,
 ) -> Element<'a, Message> {
     column![
-        controls::labeled(icon, text(label).font(style::BOLD)),
+        text(label).font(style::BOLD),
         input.style(style::input).padding(style::MEDIUM),
         hint.size(style::DETAIL_SIZE),
     ]

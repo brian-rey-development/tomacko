@@ -55,9 +55,7 @@ impl Progress {
     }
 
     pub(crate) fn is_sending(&self) -> bool {
-        self.items
-            .iter()
-            .any(|item| matches!(item.status, Status::Sending { .. }))
+        self.items.iter().any(|item| item.status.is_sending())
     }
 
     fn update(&mut self, snapshot: Snapshot) {
@@ -83,11 +81,11 @@ impl Progress {
 pub(crate) fn unsent_count(items: &[QueueItem]) -> usize {
     items
         .iter()
-        .filter(|item| matches!(item.status, Status::Pending | Status::Sending { .. }))
+        .filter(|item| item.status == Status::Pending || item.status.is_sending())
         .count()
 }
 
-/// Prints a line, even if nobody is reading anymore.
+/// Prints a line. Unlike `println!`, it does not panic if the pipe is closed.
 pub(crate) fn print(line: impl Display) {
     let _ = writeln!(io::stdout(), "{line}");
 }
@@ -119,7 +117,7 @@ fn print_instructions(snapshot: &Snapshot) {
         ));
     } else {
         print(format_args!(
-            "Another program, maybe calibre, is in the way: enter {addresses} as server address."
+            "Another program, maybe calibre, blocks discovery: enter {addresses} as server address."
         ));
     }
 }

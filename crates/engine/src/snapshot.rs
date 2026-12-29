@@ -2,9 +2,8 @@ use std::net::{Ipv4Addr, SocketAddrV4};
 
 use inkferry_core::Queue;
 
-/// Everything there is to know about the engine at a given moment. It is the
-/// only shared state: commands write it, sessions react to it and frontends
-/// show it.
+/// The state of the engine. Commands and sessions change it, and frontends show
+/// it.
 #[derive(Debug, Clone)]
 pub struct Snapshot {
     pub port: u16,

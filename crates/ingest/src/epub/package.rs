@@ -1,4 +1,4 @@
-//! What each element of a package document means, in EPUB 2 and in EPUB 3.
+//! Extracts the metadata from the elements of an EPUB 2 or EPUB 3 package.
 
 use inkferry_core::{Metadata, Series};
 
@@ -15,7 +15,7 @@ pub(super) fn metadata(elements: &[Element]) -> Metadata {
     }
 }
 
-/// The main title or, if none claims to be it, the first one.
+/// The title marked as main or, without one, the first.
 fn title(elements: &[Element]) -> Option<String> {
     let has_text = |element: &&Element| element.text().is_some();
     named(elements, "title")
@@ -25,7 +25,7 @@ fn title(elements: &[Element]) -> Option<String> {
         .text()
 }
 
-/// Everybody who wrote the book. If nobody claims to have, everybody listed.
+/// The creators with the role of author or no role. Without any, all of them.
 fn authors(elements: &[Element]) -> Vec<String> {
     let is_author = |creator: &&Element| {
         creator
@@ -90,7 +90,7 @@ fn properties<'a>(elements: &'a [Element], property: &str) -> impl Iterator<Item
     named(elements, "meta").filter(move |meta| meta.attribute("property") == Some(property))
 }
 
-/// What another element says about this one, which is how EPUB 3 adds detail.
+/// The text of the EPUB 3 `<meta refines="#id">` that describes this element.
 fn refinement(elements: &[Element], element: &Element, property: &str) -> Option<String> {
     let id = element.attribute("id")?;
     properties(elements, property)
@@ -165,7 +165,7 @@ mod tests {
     }
 
     #[test]
-    fn without_an_author_everybody_is_one() {
+    fn without_an_author_every_creator_counts() {
         let metadata = metadata_of(r#"<dc:creator role="edt">An editor</dc:creator>"#);
 
         assert_eq!(metadata.authors, ["An editor"]);

@@ -1,5 +1,5 @@
-//! A forgiving XML reader: it looks at local names only, so it does not matter
-//! which prefixes a document uses or whether it declares them.
+//! A tolerant XML reader. It compares local names, so wrong or undeclared
+//! prefixes are not a problem.
 
 use encoding_rs::{Encoding, UTF_8};
 use quick_xml::{
@@ -92,7 +92,7 @@ pub(super) fn children_of(parent: &str, document: &str) -> Result<Vec<Element>, 
 /// Decodes a document from the encoding that it says it uses.
 pub(super) fn decode(bytes: &[u8]) -> String {
     let encoding = declared_encoding(bytes).unwrap_or(UTF_8);
-    // A byte order mark has the last word.
+    // A byte order mark takes precedence over `encoding`.
     encoding.decode(bytes).0.into_owned()
 }
 
@@ -128,7 +128,7 @@ mod tests {
     }
 
     #[test]
-    fn text_survives_everything_that_books_do_to_it() {
+    fn text_is_read_from_malformed_xml() {
         for (content, expected) in [
             ("<a>Tom & Jerry</a>", "Tom & Jerry"),
             ("<a>Tom &amp; Jerry</a>", "Tom & Jerry"),

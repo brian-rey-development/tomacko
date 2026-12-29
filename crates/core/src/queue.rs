@@ -130,7 +130,7 @@ impl Queue {
 }
 
 impl Status {
-    const fn is_sending(&self) -> bool {
+    pub const fn is_sending(&self) -> bool {
         matches!(self, Self::Sending { .. })
     }
 }

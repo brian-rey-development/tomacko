@@ -27,8 +27,8 @@ pub struct EngineConfig {
 #[derive(Debug)]
 pub struct Engine {
     snapshot: watch::Sender<Snapshot>,
-    serving: Stage,
-    saving: Stage,
+    serving: TaskGroup,
+    saving: TaskGroup,
 }
 
 impl Engine {
@@ -55,7 +55,7 @@ impl Engine {
             queue: queue.clone(),
         });
 
-        let saving = Stage::new();
+        let saving = TaskGroup::new();
         if let Some(file) = config.queue_file {
             saving.tasks.spawn(persistence::save_changes(
                 file,
@@ -64,7 +64,7 @@ impl Engine {
                 saving.stop.clone(),
             ));
         }
-        let serving = Stage::new();
+        let serving = TaskGroup::new();
         let host_name = gethostname::gethostname().to_string_lossy().into_owned();
         for socket in discovery_sockets {
             serving.spawn(discovery::respond(socket, host_name.clone(), port));
@@ -142,13 +142,13 @@ impl Engine {
 
 /// A group of tasks that stops together.
 #[derive(Debug)]
-struct Stage {
+struct TaskGroup {
     tasks: TaskTracker,
     stop: CancellationToken,
     _stop_on_drop: DropGuard,
 }
 
-impl Stage {
+impl TaskGroup {
     fn new() -> Self {
         let stop = CancellationToken::new();
         Self {
@@ -158,7 +158,7 @@ impl Stage {
         }
     }
 
-    /// Runs a task that is cut off when the stage stops.
+    /// Runs a task that is cancelled when the group stops.
     fn spawn(&self, task: impl Future<Output = ()> + Send + 'static) {
         let stop = self.stop.clone();
         self.tasks.spawn(async move {

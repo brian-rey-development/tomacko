@@ -16,11 +16,11 @@ use crate::{Link, LinkFailure, Snapshot, error::SessionError};
 /// `KOReader` gives up on a server that stays silent for five minutes.
 const KEEP_ALIVE: Duration = Duration::from_secs(60);
 
-/// How long a device that may be gone already has to answer a goodbye.
+/// How long to wait for the answer to a goodbye.
 const GOODBYE_TIMEOUT: Duration = Duration::from_secs(3);
 
-/// The conversation with a connected device. While it exists the link is
-/// connected, and dropping it puts everything back in order.
+/// A connected device. Creating a session marks the link as connected. Dropping
+/// it marks the link as waiting and returns the unfinished book to the queue.
 pub(crate) struct Session {
     peer: Peer,
     snapshot: watch::Sender<Snapshot>,
