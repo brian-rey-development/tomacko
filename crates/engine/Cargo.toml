@@ -1,0 +1,30 @@
+[package]
+name = "inkferry-engine"
+description = "The wireless server: discovery, sessions and deliveries"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes.workspace = true
+gethostname.workspace = true
+if-addrs.workspace = true
+inkferry-core.workspace = true
+inkferry-ingest.workspace = true
+inkferry-protocol.workspace = true
+inkferry-storage.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "rt", "sync", "time"] }
+tokio-util = { workspace = true, features = ["rt"] }
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+sha1.workspace = true
+tempfile.workspace = true

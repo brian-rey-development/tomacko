@@ -1,0 +1,19 @@
+[package]
+name = "inkferry-desktop"
+description = "Send books to KOReader from the desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+iced = { workspace = true, features = ["crisp", "linux-theme-detection", "tiny-skia", "tokio", "wayland", "x11"] }
+inkferry-core.workspace = true
+inkferry-engine.workspace = true
+inkferry-storage.workspace = true
+rfd.workspace = true
+sys-locale.workspace = true
+tracing-subscriber.workspace = true
