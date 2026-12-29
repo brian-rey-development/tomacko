@@ -42,4 +42,9 @@ On Wayland, use the buttons to add books. Dragging files is not supported there.
 - [How it works](docs/how-it-works.md)
 - [Contributing](CONTRIBUTING.md)
 
+## License
+
+[MIT](LICENSE). The icons are from [Lucide](https://lucide.dev), under
+[its own license](apps/desktop/assets/icons.LICENSE).
+
 Not affiliated with KOReader, calibre or Amazon.

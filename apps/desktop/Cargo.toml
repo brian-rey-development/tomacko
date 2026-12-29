@@ -3,6 +3,7 @@ name = "inkferry-desktop"
 description = "Send books to KOReader from the desktop"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 

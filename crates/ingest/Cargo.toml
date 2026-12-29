@@ -3,6 +3,7 @@ name = "inkferry-ingest"
 description = "Turns files on disk into books ready to be queued"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
