@@ -2,7 +2,7 @@
 
 use iced::{
     Center, Element, Fill,
-    widget::{column, container, row, text, text::Wrapping},
+    widget::{column, container, row, space, text, text::Wrapping},
 };
 use inkferry_engine::{Device, Link, LinkFailure, Snapshot};
 
@@ -11,10 +11,9 @@ use crate::{main_screen::MainMessage, texts::Texts};
 
 const BYTES_PER_GB: u64 = 1_000_000_000;
 const ICON_SIZE: f32 = 20.0;
-const CHECK_SIZE: f32 = 12.0;
 
 pub(crate) fn view<'a>(snapshot: &'a Snapshot, texts: &'static Texts) -> Element<'a, MainMessage> {
-    let settings = controls::icon_button(Icon::SETTINGS, texts.settings, MainMessage::OpenSettings);
+    let settings = controls::icon_link(Icon::SETTINGS, texts.settings, MainMessage::OpenSettings);
     let content = match &snapshot.link {
         Link::Waiting { last_failure } => row![
             Icon::WIFI.view(ICON_SIZE).style(style::muted),
@@ -55,34 +54,35 @@ fn view_instructions(
 
 fn view_device<'a>(device: &'a Device, texts: &'static Texts) -> Element<'a, MainMessage> {
     let (name, model) = split_model(&device.name);
-    let free_space = (texts.available)(&gigabytes(device.free_bytes));
-    let details: Vec<_> = [Some(texts.connected), model, Some(&free_space)]
-        .into_iter()
-        .flatten()
-        .collect();
-    let details = row![
-        Icon::CIRCLE_CHECK.view(CHECK_SIZE).style(text::success),
-        controls::detail(details.join(" · "))
+    let free_space = (texts.free)(&gigabytes(device.free_bytes));
+    let status = row![
+        container(space())
+            .width(style::DOT_SIZE)
+            .height(style::DOT_SIZE)
+            .style(style::success_dot),
+        controls::detail(format!("{} · {free_space}", texts.connected))
             .style(style::muted)
             .wrapping(Wrapping::None),
     ];
     let description = column![
         controls::heading(name).wrapping(Wrapping::None),
-        details.spacing(style::SMALL / 2.0).align_y(Center),
+        status.spacing(style::SMALL).align_y(Center),
     ];
+    let description = match model {
+        Some(model) => controls::with_hint(description, model),
+        None => description.into(),
+    };
     container(description).width(Fill).clip(true).into()
 }
 
 fn view_disconnect(is_ejecting: bool, texts: &'static Texts) -> Element<'static, MainMessage> {
-    let (label, action) = if is_ejecting {
-        (texts.disconnecting, None)
+    if is_ejecting {
+        controls::link(texts.disconnecting).into()
     } else {
-        (texts.disconnect, Some(MainMessage::Eject))
-    };
-    controls::text_button(controls::detail(label))
-        .style(style::outlined)
-        .on_press_maybe(action)
-        .into()
+        controls::link(texts.disconnect)
+            .on_press(MainMessage::Eject)
+            .into()
+    }
 }
 
 /// `KOReader` calls itself `KOReader (<model>)`.

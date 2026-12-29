@@ -16,7 +16,7 @@ pub(super) fn view<'a>(error: &EngineError, texts: &'static Texts) -> Element<'a
     let cause = system_error(error)
         .map(|cause| controls::detail(cause).style(style::muted).center().into());
     let retry = controls::text_button(texts.try_again)
-        .style(style::filled)
+        .style(style::primary)
         .on_press(Message::Start);
     let content = column![
         Icon::TRIANGLE_ALERT.view(ICON_SIZE).style(text::danger),

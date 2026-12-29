@@ -69,7 +69,7 @@ impl SettingsForm {
         ];
         let actions = row![
             controls::text_button(texts.save)
-                .style(style::filled)
+                .style(style::primary)
                 .on_press_maybe(save),
             controls::text_button(texts.cancel)
                 .style(style::quiet)

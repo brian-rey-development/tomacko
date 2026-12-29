@@ -37,7 +37,7 @@ pub(super) fn view<'a>(
         Column::with_children(lines)
             .spacing(style::SMALL / 2.0)
             .width(Fill),
-        controls::icon_button(Icon::X, texts.dismiss, MainMessage::DismissRejected),
+        controls::icon_link(Icon::X, texts.dismiss, MainMessage::DismissRejected),
     ];
     let notice = container(notice.spacing(style::MEDIUM)).padding(style::BAR_PADDING);
     Some(column![controls::separator(), notice].into())

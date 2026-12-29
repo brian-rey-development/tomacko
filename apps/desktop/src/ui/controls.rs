@@ -2,10 +2,7 @@
 
 use iced::{
     Center, Element, Fill,
-    widget::{
-        Button, ProgressBar, Rule, Text, button, column, container, progress_bar, row, rule, text,
-        tooltip,
-    },
+    widget::{Button, Rule, Text, button, column, container, row, rule, text, tooltip},
 };
 
 use super::{icon::Icon, style};
@@ -18,7 +15,12 @@ pub(super) fn page<'a, Message: 'a>(
     content: impl Into<Element<'a, Message>>,
     footer: impl Into<Element<'a, Message>>,
 ) -> Element<'a, Message> {
-    let bar = |content| container(content).padding(style::BAR_PADDING).width(Fill);
+    let bar = |content| {
+        container(content)
+            .padding(style::BAR_PADDING)
+            .width(Fill)
+            .style(style::surface)
+    };
     column![
         bar(header.into()),
         separator(),
@@ -45,12 +47,6 @@ pub(super) fn small_icon<'a>(icon: Icon) -> Text<'a> {
     icon.view(ICON_SIZE)
 }
 
-pub(super) fn progress<'a>(percent: u8) -> ProgressBar<'a> {
-    progress_bar(0.0..=100.0, f32::from(percent))
-        .girth(style::PROGRESS_HEIGHT)
-        .style(style::progress)
-}
-
 /// Text next to its icon, to put in a button.
 pub(super) fn labeled<'a, Message: 'a>(icon: Icon, label: &'a str) -> Element<'a, Message> {
     row![small_icon(icon), text(label)]
@@ -65,18 +61,32 @@ pub(super) fn text_button<'a, Message: 'a>(
     button(label).padding(style::BUTTON_PADDING)
 }
 
-/// The label shows up while the pointer is over the button.
-pub(super) fn icon_button<'a, Message: Clone + 'a>(
+/// A secondary action at the right edge.
+pub(super) fn link<'a, Message: 'a>(label: &'a str) -> Button<'a, Message> {
+    button(detail(label))
+        .padding(style::LINK_PADDING)
+        .style(style::link)
+}
+
+pub(super) fn icon_link<'a, Message: Clone + 'a>(
     icon: Icon,
     label: &'a str,
     message: Message,
 ) -> Element<'a, Message> {
     let button = button(small_icon(icon))
-        .padding(style::ICON_BUTTON_PADDING)
+        .padding(style::LINK_PADDING)
         .style(style::link)
         .on_press(message);
-    let hint = container(detail(label))
+    with_hint(button, label)
+}
+
+/// The hint shows up while the pointer is over the content.
+pub(super) fn with_hint<'a, Message: 'a>(
+    content: impl Into<Element<'a, Message>>,
+    hint: &'a str,
+) -> Element<'a, Message> {
+    let hint = container(detail(hint))
         .padding(style::SMALL)
         .style(style::hint);
-    tooltip(button, hint, tooltip::Position::Bottom).into()
+    tooltip(content, hint, tooltip::Position::Bottom).into()
 }

@@ -1,6 +1,6 @@
 use iced::{
     Alignment, Center, Element, Fill,
-    widget::{column, container, row, text, text::Wrapping},
+    widget::{column, container, progress_bar, row, text, text::Wrapping},
 };
 use inkferry_core::{Book, Failure, QueueItem, Status};
 
@@ -17,28 +17,28 @@ pub(super) fn view<'a>(item: &'a QueueItem, texts: &'static Texts) -> Element<'a
     let detail = |content| controls::detail(content).wrapping(Wrapping::WordOrGlyph);
     let book = || detail(describe_book(&item.book)).style(style::muted);
     let icon = controls::small_icon;
-    let remove = || controls::icon_button(Icon::X, texts.remove, MainMessage::Remove(item.book.id));
+    let remove = || controls::icon_link(Icon::X, texts.remove, MainMessage::Remove(item.book.id));
 
     let content = match &item.status {
         Status::Pending => row![
-            icon(Icon::BOOK),
+            controls::with_hint(icon(Icon::CLOCK).style(style::muted), texts.waiting_turn),
             column![title, book()].width(Fill),
             remove(),
         ],
         Status::Sending { percent } => row![
-            icon(Icon::BOOK),
+            controls::with_hint(
+                icon(Icon::CIRCLE_ARROW_UP).style(text::primary),
+                texts.sending
+            ),
             column![title, book(), view_progress(*percent)].width(Fill),
         ],
         Status::Sent => row![
             icon(Icon::CIRCLE_CHECK).style(text::success),
             column![title.style(style::muted), book()].width(Fill),
-            controls::detail(texts.sent).style(style::muted),
         ],
         Status::Failed(failure) => {
             let reason = detail(describe_failure(failure, texts)).style(text::danger);
-            let retry = controls::text_button(controls::detail(texts.try_again))
-                .style(style::quiet)
-                .on_press(MainMessage::Retry(item.book.id));
+            let retry = controls::link(texts.try_again).on_press(MainMessage::Retry(item.book.id));
             row![
                 icon(Icon::TRIANGLE_ALERT).style(text::danger),
                 column![title, reason].width(Fill),
@@ -54,13 +54,15 @@ pub(super) fn view<'a>(item: &'a QueueItem, texts: &'static Texts) -> Element<'a
     };
     container(content.spacing(style::MEDIUM).align_y(alignment))
         .padding(PADDING)
-        .style(style::row)
+        .style(style::surface)
         .into()
 }
 
 fn view_progress(percent: u8) -> Element<'static, MainMessage> {
     row![
-        controls::progress(percent),
+        progress_bar(0.0..=100.0, f32::from(percent))
+            .girth(style::PROGRESS_HEIGHT)
+            .style(style::progress),
         controls::detail(format!("{percent}%")).style(style::muted),
     ]
     .spacing(style::MEDIUM)
@@ -81,7 +83,7 @@ fn describe_book(book: &Book) -> String {
         });
     match series {
         Some(series) if authors.is_empty() => series,
-        Some(series) => format!("{authors} ({series})"),
+        Some(series) => format!("{authors} · {series}"),
         None if authors.is_empty() => book.format.extension().to_uppercase(),
         None => authors,
     }

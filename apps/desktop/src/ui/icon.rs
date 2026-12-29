@@ -13,7 +13,11 @@ pub(super) struct Icon(char);
 
 impl Icon {
     pub(super) const BOOK: Self = Self('\u{e05e}');
+    pub(super) const CHEVRON_DOWN: Self = Self('\u{e06d}');
+    pub(super) const CHEVRON_RIGHT: Self = Self('\u{e06f}');
+    pub(super) const CIRCLE_ARROW_UP: Self = Self('\u{e07b}');
     pub(super) const CIRCLE_CHECK: Self = Self('\u{e226}');
+    pub(super) const CLOCK: Self = Self('\u{e087}');
     pub(super) const FOLDER_PLUS: Self = Self('\u{e0d9}');
     pub(super) const PLUS: Self = Self('\u{e13d}');
     pub(super) const SETTINGS: Self = Self('\u{e154}');

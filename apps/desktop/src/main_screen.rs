@@ -23,6 +23,7 @@ pub(crate) struct MainScreen {
     /// The files that could not be added, by attempt.
     pub(crate) rejected: Vec<Arc<Vec<Rejected>>>,
     pub(crate) is_drop_target: bool,
+    pub(crate) is_completed_collapsed: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -38,6 +39,7 @@ pub(crate) enum MainMessage {
     Retry(BookId),
     Remove(BookId),
     RemoveSent,
+    ToggleCompleted,
     Eject,
     OpenSettings,
     EditSettings(SettingsForm),
@@ -68,6 +70,7 @@ impl MainScreen {
             form: None,
             rejected: Vec::new(),
             is_drop_target: false,
+            is_completed_collapsed: false,
         };
         (screen, changes)
     }
@@ -105,6 +108,9 @@ impl MainScreen {
             MainMessage::Retry(id) => self.engine.retry(id),
             MainMessage::Remove(id) => self.engine.remove(id),
             MainMessage::RemoveSent => self.engine.remove_sent(),
+            MainMessage::ToggleCompleted => {
+                self.is_completed_collapsed = !self.is_completed_collapsed;
+            }
             MainMessage::Eject => self.engine.eject(),
             MainMessage::OpenSettings => {
                 self.form = Some(SettingsForm::new(&self.settings));
