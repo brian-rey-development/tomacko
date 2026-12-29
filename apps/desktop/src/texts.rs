@@ -4,6 +4,7 @@
 pub(crate) struct Texts {
     pub(crate) starting: &'static str,
     pub(crate) closing: &'static str,
+    pub(crate) closing_after_book: &'static str,
     pub(crate) cannot_start: &'static str,
     pub(crate) no_free_port: fn(u16) -> String,
     pub(crate) no_home_folder: &'static str,
@@ -56,6 +57,8 @@ pub(crate) struct Texts {
     pub(crate) port_hint: &'static str,
     pub(crate) port_error: &'static str,
     pub(crate) busy: &'static str,
+    pub(crate) finder_action: &'static str,
+    pub(crate) finder_action_hint: &'static str,
     pub(crate) save: &'static str,
     pub(crate) cancel: &'static str,
 }
@@ -72,7 +75,8 @@ impl Texts {
 
 static ENGLISH: Texts = Texts {
     starting: "Starting…",
-    closing: "Closing after the current book…",
+    closing: "Closing…",
+    closing_after_book: "Closing after the current book…",
     cannot_start: "Tomacko could not start",
     no_free_port: |port| format!("Port {port} and the ones after it are taken or not allowed."),
     no_home_folder: "This system has no folder for the data of its applications.",
@@ -129,14 +133,18 @@ static ENGLISH: Texts = Texts {
     port: "Port",
     port_hint: "If it is taken, the next free one is used",
     port_error: "Enter a number between 1 and 65535",
-    busy: "You can save once the current book is done",
+    busy: "You can save once the books in progress are done",
+    finder_action: "Add “Send to Kindle with Tomacko” to Finder",
+    finder_action_hint: "Right-click your books and open Quick Actions. If it is not there yet, \
+                         restart Finder.",
     save: "Save",
     cancel: "Cancel",
 };
 
 static SPANISH: Texts = Texts {
     starting: "Iniciando…",
-    closing: "Cerrando después del libro actual…",
+    closing: "Cerrando…",
+    closing_after_book: "Cerrando después del libro actual…",
     cannot_start: "Tomacko no pudo iniciar",
     no_free_port: |port| {
         format!("El puerto {port} y los que le siguen están ocupados o no se pueden usar.")
@@ -171,7 +179,10 @@ static SPANISH: Texts = Texts {
     add_books: "Agregar libros",
     add_folder: "Agregar carpeta",
     transfer_queue: "Cola de envío",
-    sent_count: |sent, total| format!("{sent} de {total} enviados"),
+    sent_count: |sent, total| match total {
+        1 => format!("{sent} de 1 enviado"),
+        _ => format!("{sent} de {total} enviados"),
+    },
     sending: "Enviando",
     waiting_turn: "En espera",
     completed: "Completados",
@@ -186,7 +197,10 @@ static SPANISH: Texts = Texts {
     empty_folder: "la carpeta no tiene libros",
     invalid_name: "el nombre tiene caracteres inválidos",
     no_permission: "no se puede leer",
-    more_rejected: |count| format!("Y {count} más que no se pudieron agregar"),
+    more_rejected: |count| match count {
+        1 => "Y 1 más que no se pudo agregar".to_owned(),
+        _ => format!("Y {count} más que no se pudieron agregar"),
+    },
     dismiss: "Cerrar",
 
     settings: "Ajustes",
@@ -195,7 +209,10 @@ static SPANISH: Texts = Texts {
     port: "Puerto",
     port_hint: "Si está ocupado, se usa el siguiente libre",
     port_error: "Ingresá un número entre 1 y 65535",
-    busy: "Vas a poder guardar cuando termine el libro actual",
+    busy: "Vas a poder guardar cuando terminen los libros en curso",
+    finder_action: "Agregar “Send to Kindle with Tomacko” a Finder",
+    finder_action_hint: "Hacé clic derecho en tus libros y abrí Acciones rápidas. Si todavía no \
+                         aparece, reiniciá Finder.",
     save: "Guardar",
     cancel: "Cancelar",
 };

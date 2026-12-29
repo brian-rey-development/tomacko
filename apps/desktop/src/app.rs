@@ -5,14 +5,15 @@ use std::{mem, path::PathBuf, sync::Arc};
 use iced::{
     Element, Event, Subscription, Task, Theme, event,
     keyboard::{self, Key, key},
-    system, theme,
+    system, task, theme,
     widget::operation,
     window,
 };
 use tomacko_engine::{Engine, EngineConfig, EngineError};
-use tomacko_storage::{Location, QueueFile, Settings};
+use tomacko_storage::{Location, QueueFile, Settings, StorageError};
 
 use crate::{
+    finder, handoff,
     main_screen::{MainMessage, MainScreen},
     texts::Texts,
     ui,
@@ -22,22 +23,34 @@ pub(crate) struct App {
     texts: &'static Texts,
     theme: Theme,
     stage: Stage,
+    /// Present while other instances can hand files over.
+    receiver: Option<task::Handle>,
 }
 
 pub(crate) enum Stage {
-    /// Holds the files dropped before the engine is ready.
+    /// Holds the files that arrive before the engine is ready.
     Starting(Vec<PathBuf>),
     Running(Box<MainScreen>),
-    Closing,
-    Failed(Arc<EngineError>),
+    Closing {
+        is_sending: bool,
+    },
+    /// Keeps the files for the next attempt.
+    Failed(Arc<EngineError>, Vec<PathBuf>),
 }
 
 #[derive(Debug, Clone)]
 pub(crate) enum Message {
     Start,
     Started(Result<Started, Arc<EngineError>>),
+    /// Another instance was open and took the files.
+    HandedOver,
     Main(MainMessage),
-    ApplySettings(Settings),
+    /// Another instance hands over its files.
+    Received(Vec<PathBuf>),
+    SaveSettings {
+        settings: Settings,
+        is_in_finder: bool,
+    },
     SystemThemeChanged(theme::Mode),
     FocusNext,
     FocusPrevious,
@@ -51,25 +64,41 @@ pub(crate) struct Started {
 }
 
 impl App {
-    pub(crate) fn new() -> (Self, Task<Message>) {
+    pub(crate) fn new(files: Vec<PathBuf>) -> (Self, Task<Message>) {
+        if finder::IS_AVAILABLE && finder::is_installed() {
+            let _ = finder::update();
+        }
         let app = Self {
             texts: Texts::of_system(),
             theme: ui::theme(theme::Mode::None),
-            stage: Stage::Starting(Vec::new()),
+            stage: Stage::Starting(files.clone()),
+            receiver: None,
         };
         let detect_theme = system::theme().map(Message::SystemThemeChanged);
-        (app, Task::batch([launch(start(None)), detect_theme]))
+        (app, Task::batch([start_or_hand_over(files), detect_theme]))
     }
 
     pub(crate) fn update(&mut self, message: Message) -> Task<Message> {
         match message {
+            // Only the screen of a failed start can ask for this.
             Message::Start => {
-                self.stage = Stage::Starting(Vec::new());
-                launch(start(None))
+                let files = match &mut self.stage {
+                    Stage::Failed(_, files) => mem::take(files),
+                    _ => return Task::none(),
+                };
+                self.stage = Stage::Starting(files.clone());
+                start_or_hand_over(files)
             }
             Message::Started(outcome) => self.finish_starting(outcome),
+            Message::HandedOver => iced::exit(),
             Message::Main(message) => self.update_screen(message),
-            Message::ApplySettings(settings) => self.restart(settings),
+            Message::Received(files) => {
+                Task::batch([self.update_screen(MainMessage::Add(files)), show_window()])
+            }
+            Message::SaveSettings {
+                settings,
+                is_in_finder,
+            } => self.save(settings, is_in_finder),
             Message::SystemThemeChanged(mode) => {
                 self.theme = ui::theme(mode);
                 Task::none()
@@ -101,6 +130,7 @@ impl App {
                     ..
                 }) => match key {
                     key::Named::Escape => Some(Message::Main(MainMessage::CloseSettings)),
+                    key::Named::Enter => Some(Message::Start),
                     key::Named::Tab if modifiers.shift() => Some(Message::FocusPrevious),
                     key::Named::Tab => Some(Message::FocusNext),
                     _ => None,
@@ -121,10 +151,14 @@ impl App {
                 let (mut screen, changes) = MainScreen::new(started);
                 let adding = screen.update(MainMessage::Add(early_files));
                 self.stage = Stage::Running(Box::new(screen));
-                Task::batch([changes, adding]).map(Message::Main)
+                Task::batch([
+                    Task::batch([changes, adding]).map(Message::Main),
+                    self.receive_files(),
+                ])
             }
             Err(error) => {
-                self.stage = Stage::Failed(error);
+                self.receiver = None;
+                self.stage = Stage::Failed(error, early_files);
                 Task::none()
             }
         }
@@ -133,19 +167,47 @@ impl App {
     fn update_screen(&mut self, message: MainMessage) -> Task<Message> {
         match (&mut self.stage, message) {
             (Stage::Running(screen), message) => return screen.update(message).map(Message::Main),
-            (Stage::Starting(files), MainMessage::Add(paths)) => files.extend(paths),
+            (Stage::Starting(files) | Stage::Failed(_, files), MainMessage::Add(paths)) => {
+                files.extend(paths);
+            }
             _ => {}
         }
         Task::none()
+    }
+
+    fn receive_files(&mut self) -> Task<Message> {
+        if self.receiver.is_some() {
+            return Task::none();
+        }
+        let (files, receiver) = Task::run(handoff::receive(), Message::Received).abortable();
+        self.receiver = Some(receiver.abort_on_drop());
+        files
+    }
+
+    fn save(&mut self, settings: Settings, is_in_finder: bool) -> Task<Message> {
+        let Stage::Running(screen) = &mut self.stage else {
+            return Task::none();
+        };
+        if !screen.save_finder_action(is_in_finder) {
+            return Task::none();
+        }
+        if screen.is_using(&settings) {
+            return self.update_screen(MainMessage::CloseSettings);
+        }
+        // Files may have arrived after the button was shown.
+        if screen.is_busy() {
+            return Task::none();
+        }
+        self.restart(settings)
     }
 
     fn restart(&mut self, settings: Settings) -> Task<Message> {
         match mem::replace(&mut self.stage, Stage::Starting(Vec::new())) {
             Stage::Running(screen) => {
                 let engine = screen.into_engine();
-                launch(async move {
+                Task::future(async move {
                     stop(engine).await;
-                    start(Some(settings)).await
+                    Message::Started(start(Some(settings)).await.map_err(Arc::new))
                 })
             }
             stage => {
@@ -156,20 +218,30 @@ impl App {
     }
 
     fn close(&mut self) -> Task<Message> {
-        match mem::replace(&mut self.stage, Stage::Closing) {
+        self.receiver = None;
+        let is_sending = matches!(&self.stage, Stage::Running(screen) if screen.is_sending());
+        match mem::replace(&mut self.stage, Stage::Closing { is_sending }) {
             Stage::Running(screen) => exit_after(Some(screen.into_engine())),
             // It exits as soon as it finishes starting.
             Stage::Starting(_) => Task::none(),
             // A second request exits without waiting.
-            Stage::Closing | Stage::Failed(_) => iced::exit(),
+            Stage::Closing { .. } | Stage::Failed(..) => iced::exit(),
         }
     }
 }
 
-fn launch(
-    start: impl Future<Output = Result<Started, EngineError>> + Send + 'static,
-) -> Task<Message> {
-    Task::perform(start, |outcome| Message::Started(outcome.map_err(Arc::new)))
+/// Of two instances that open at the same time, the one that does not get the
+/// queue hands its files over once the other is ready.
+fn start_or_hand_over(files: Vec<PathBuf>) -> Task<Message> {
+    Task::future(async move {
+        let outcome = start(None).await;
+        let is_in_use = matches!(outcome, Err(EngineError::Storage(StorageError::InUse)));
+        if is_in_use && handoff::send_when_ready(&files).await.is_ok() {
+            Message::HandedOver
+        } else {
+            Message::Started(outcome.map_err(Arc::new))
+        }
+    })
 }
 
 /// Starts with the saved settings or with new ones, which are only saved if the
@@ -191,6 +263,12 @@ async fn start(new_settings: Option<Settings>) -> Result<Started, EngineError> {
     Ok(Started {
         engine: Arc::new(engine),
         settings,
+    })
+}
+
+fn show_window() -> Task<Message> {
+    window::latest().and_then(|window| {
+        Task::batch([window::minimize(window, false), window::gain_focus(window)])
     })
 }
 

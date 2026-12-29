@@ -6,7 +6,7 @@ use iced::{
     Center, Element, Fill, padding,
     widget::{
         Column, button, center, column, container, keyed_column, row, scrollable,
-        scrollable::Scrollbar, text,
+        scrollable::Scrollbar, stack, text,
     },
 };
 use tomacko_core::{QueueItem, Status};
@@ -20,10 +20,6 @@ use crate::{
 const EMPTY_ICON_SIZE: f32 = 24.0;
 
 pub(super) fn view<'a>(screen: &'a MainScreen, texts: &'static Texts) -> Element<'a, MainMessage> {
-    if screen.is_drop_target {
-        let hint = controls::heading(texts.drop_books);
-        return center(hint).style(style::drop_target).into();
-    }
     let items = screen.snapshot.queue.items();
     let content = if items.is_empty() {
         column![view_empty(texts)]
@@ -33,7 +29,18 @@ pub(super) fn view<'a>(screen: &'a MainScreen, texts: &'static Texts) -> Element
             view_books(items, screen.is_completed_collapsed, texts),
         ]
     };
-    content.extend(rejected::view(screen, texts)).into()
+    let content = content.extend(rejected::view(screen, texts));
+    // On top, because replacing the list would lose its position.
+    stack![content]
+        .extend(screen.is_drop_target.then(|| view_drop_hint(texts)))
+        .into()
+}
+
+fn view_drop_hint(texts: &'static Texts) -> Element<'static, MainMessage> {
+    let hint = controls::heading(texts.drop_books);
+    container(center(hint).style(style::drop_target))
+        .style(style::surface)
+        .into()
 }
 
 pub(super) fn view_actions(

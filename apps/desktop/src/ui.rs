@@ -16,7 +16,7 @@ use iced::{
 
 pub(crate) use icon::ICON_FONT;
 pub(crate) use settings_form::SettingsForm;
-pub(crate) use style::{BODY_SIZE, theme};
+pub(crate) use style::{BODY_SIZE, FONT, theme};
 
 use crate::{
     app::{Message, Stage},
@@ -28,8 +28,9 @@ pub(crate) fn view<'a>(stage: &'a Stage, texts: &'static Texts) -> Element<'a, M
     match stage {
         Stage::Starting(_) => view_wait(texts.starting),
         Stage::Running(screen) => view_main(screen, texts),
-        Stage::Closing => view_wait(texts.closing),
-        Stage::Failed(error) => failure::view(error, texts),
+        Stage::Closing { is_sending: false } => view_wait(texts.closing),
+        Stage::Closing { is_sending: true } => view_wait(texts.closing_after_book),
+        Stage::Failed(error, _) => failure::view(error, texts),
     }
 }
 

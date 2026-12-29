@@ -5,7 +5,7 @@
 use iced::{
     Border, Color, Font, Padding, Theme, border, color, font,
     theme::{Mode, Palette},
-    widget::{button, container, progress_bar, rule, scrollable, text, text_input},
+    widget::{button, checkbox, container, progress_bar, rule, scrollable, text, text_input},
 };
 
 /// Between groups, and from the content to the edge of the window.
@@ -30,19 +30,28 @@ pub(crate) const LINK_PADDING: Padding = Padding {
 };
 pub(crate) const INPUT_PADDING: [f32; 2] = [7.0, MEDIUM];
 
+pub(crate) const CHECKBOX_SIZE: f32 = 15.0;
 pub(crate) const DOT_SIZE: f32 = 6.0;
 pub(crate) const PROGRESS_HEIGHT: f32 = 4.0;
 pub(crate) const SCROLLBAR_WIDTH: f32 = 6.0;
 pub(crate) const SCROLLBAR_MARGIN: f32 = 2.0;
 
+/// By name, because the one that `SansSerif` gives has no bold on macOS.
+pub(crate) const FONT: Font = if cfg!(target_os = "macos") {
+    Font::with_name("Helvetica Neue")
+} else if cfg!(windows) {
+    Font::with_name("Segoe UI")
+} else {
+    Font::DEFAULT
+};
 pub(crate) const BOLD: Font = Font {
     weight: font::Weight::Bold,
-    ..Font::DEFAULT
+    ..FONT
 };
 
 const RADIUS: f32 = 6.0;
 
-/// Lower values do not reach a contrast of 4.5 on every background.
+/// Much lower values do not reach a contrast of 4.5 on every background.
 const MUTED_OPACITY: f32 = 0.66;
 const LINE_OPACITY: f32 = 0.12;
 const FILL_OPACITY: f32 = 0.08;
@@ -160,6 +169,23 @@ pub(crate) fn input(theme: &Theme, status: text_input::Status) -> text_input::St
         background: theme.palette().background.into(),
         border: border::rounded(RADIUS).width(width).color(color),
         ..text_input::default(theme, status)
+    }
+}
+
+pub(crate) fn check(theme: &Theme, status: checkbox::Status) -> checkbox::Style {
+    let (checkbox::Status::Active { is_checked }
+    | checkbox::Status::Hovered { is_checked }
+    | checkbox::Status::Disabled { is_checked }) = status;
+    let (background, border) = if is_checked {
+        (ACTION, ACTION)
+    } else {
+        (theme.palette().background, text_with(theme, 0.5))
+    };
+    checkbox::Style {
+        background: background.into(),
+        icon_color: Color::WHITE,
+        border: border::rounded(3).width(1).color(border),
+        text_color: None,
     }
 }
 

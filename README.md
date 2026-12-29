@@ -12,6 +12,11 @@ any other e-reader. Works on Linux, macOS and Windows.
 1. Open Tomacko and add your books.
 2. In KOReader, open **Tools > Calibre** and tap **Connect**.
 
+On a Mac, you can also send books from Finder: turn on **Send to Kindle with
+Tomacko** in Settings, right-click your books and open **Quick Actions**. If it is
+not there yet, hold Option, right-click Finder in the Dock and choose
+**Relaunch**.
+
 Or from the terminal:
 
 ```sh
