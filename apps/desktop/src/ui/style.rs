@@ -3,28 +3,35 @@
 #![expect(clippy::unreadable_literal, reason = "colors are read as RRGGBB")]
 
 use iced::{
-    Border, Color, Font, Theme, border, color, font,
+    Border, Color, Font, Padding, Theme, border, color, font,
     theme::{Mode, Palette},
     widget::{button, container, progress_bar, rule, scrollable, text, text_input},
 };
 
-/// Between unrelated things, and from the content to the edge of the window.
-pub(crate) const LARGE: f32 = 20.0;
-/// Between the parts of one thing.
-pub(crate) const MEDIUM: f32 = 12.0;
+/// Between groups, and from the content to the edge of the window.
+pub(crate) const LARGE: f32 = 16.0;
+/// Between the parts of a group.
+pub(crate) const MEDIUM: f32 = 10.0;
 /// Between things that read as one.
 pub(crate) const SMALL: f32 = 6.0;
 
-pub(crate) const TITLE_SIZE: f32 = 20.0;
-pub(crate) const BODY_SIZE: f32 = 15.0;
-pub(crate) const DETAIL_SIZE: f32 = 13.0;
+pub(crate) const HEADING_SIZE: f32 = 14.0;
+pub(crate) const BODY_SIZE: f32 = 13.0;
+pub(crate) const DETAIL_SIZE: f32 = 12.0;
+pub(crate) const LABEL_SIZE: f32 = 11.0;
 
-pub(crate) const BAR_PADDING: [f32; 2] = [16.0, LARGE];
-pub(crate) const ROW_PADDING: [f32; 2] = [10.0, LARGE];
-pub(crate) const LARGE_BUTTON_PADDING: [f32; 2] = [9.0, 16.0];
-pub(crate) const SMALL_BUTTON_PADDING: [f32; 2] = [5.0, 10.0];
+pub(crate) const BAR_PADDING: [f32; 2] = [MEDIUM, LARGE];
+pub(crate) const BUTTON_PADDING: [f32; 2] = [6.0, 12.0];
+/// Nothing on the right, so that the icon lines up with the edge of the content.
+pub(crate) const ICON_BUTTON_PADDING: Padding = Padding {
+    top: SMALL,
+    right: 0.0,
+    bottom: SMALL,
+    left: 2.0 * SMALL,
+};
+pub(crate) const INPUT_PADDING: [f32; 2] = [7.0, MEDIUM];
 
-pub(crate) const PROGRESS_HEIGHT: f32 = 3.0;
+pub(crate) const PROGRESS_HEIGHT: f32 = 4.0;
 pub(crate) const SCROLLBAR_WIDTH: f32 = 6.0;
 pub(crate) const SCROLLBAR_MARGIN: f32 = 2.0;
 
@@ -34,26 +41,27 @@ pub(crate) const BOLD: Font = Font {
 };
 
 const RADIUS: f32 = 6.0;
+/// More than half the height of any button, which makes its ends round.
+const BUTTON_RADIUS: f32 = 20.0;
 
 /// Lower values do not reach a contrast of 4.5 on every background.
 const MUTED_OPACITY: f32 = 0.66;
-const BORDER_OPACITY: f32 = 0.5;
 const LINE_OPACITY: f32 = 0.12;
-const BAR_OPACITY: f32 = 0.04;
+const FILL_OPACITY: f32 = 0.08;
 
 const LIGHT: Palette = Palette {
     background: color!(0xffffff),
     text: color!(0x1b1d21),
-    primary: color!(0x24508a),
+    primary: color!(0x3f6ea5),
     success: color!(0x25692a),
     warning: color!(0x805300),
     danger: color!(0xb3261e),
 };
 
 const DARK: Palette = Palette {
-    background: color!(0x1a1b1e),
+    background: color!(0x151517),
     text: color!(0xececec),
-    primary: color!(0x9cc2f2),
+    primary: color!(0x5b86b8),
     success: color!(0x8fd19e),
     warning: color!(0xe6b566),
     danger: color!(0xf2a19a),
@@ -72,10 +80,6 @@ pub(crate) fn muted(theme: &Theme) -> text::Style {
     }
 }
 
-pub(crate) fn bar(theme: &Theme) -> container::Style {
-    container::Style::default().background(text_with(theme, BAR_OPACITY))
-}
-
 pub(crate) fn line(theme: &Theme) -> rule::Style {
     rule::Style {
         color: text_with(theme, LINE_OPACITY),
@@ -90,10 +94,7 @@ pub(crate) fn row(theme: &Theme) -> container::Style {
 }
 
 pub(crate) fn drop_target(theme: &Theme) -> container::Style {
-    let accent = theme.palette().primary;
-    container::Style::default()
-        .background(accent.scale_alpha(LINE_OPACITY))
-        .color(accent)
+    container::Style::default().background(theme.palette().primary.scale_alpha(LINE_OPACITY))
 }
 
 pub(crate) fn hint(theme: &Theme) -> container::Style {
@@ -103,57 +104,57 @@ pub(crate) fn hint(theme: &Theme) -> container::Style {
         .border(border::rounded(RADIUS))
 }
 
-pub(crate) fn primary(theme: &Theme, status: button::Status) -> button::Style {
-    let opacity = match status {
-        button::Status::Active => 1.0,
-        button::Status::Hovered => 0.9,
-        button::Status::Pressed => 0.8,
-        button::Status::Disabled => 0.4,
+/// For the main action of a screen.
+pub(crate) fn filled(theme: &Theme, status: button::Status) -> button::Style {
+    let (fill, text) = match status {
+        button::Status::Active => (FILL_OPACITY, 1.0),
+        button::Status::Hovered => (0.14, 1.0),
+        button::Status::Pressed => (0.18, 1.0),
+        button::Status::Disabled => (0.04, 0.4),
     };
     button::Style {
-        background: Some(theme.palette().primary.scale_alpha(opacity).into()),
-        text_color: theme.palette().background,
-        border: border::rounded(RADIUS),
+        background: Some(text_with(theme, fill).into()),
+        text_color: text_with(theme, text),
+        border: border::rounded(BUTTON_RADIUS),
         ..button::Style::default()
     }
 }
 
 pub(crate) fn outlined(theme: &Theme, status: button::Status) -> button::Style {
     button::Style {
-        text_color: match status {
-            button::Status::Disabled => text_with(theme, MUTED_OPACITY),
-            _ => theme.palette().text,
-        },
-        border: border::rounded(RADIUS)
+        border: border::rounded(BUTTON_RADIUS)
             .width(1)
-            .color(text_with(theme, BORDER_OPACITY)),
+            .color(text_with(theme, 0.2)),
         ..quiet(theme, status)
     }
 }
 
 /// No background or border until the pointer is over it.
 pub(crate) fn quiet(theme: &Theme, status: button::Status) -> button::Style {
-    let (background, text_color) = match status {
-        button::Status::Hovered | button::Status::Pressed => (
-            Some(text_with(theme, LINE_OPACITY).into()),
-            theme.palette().text,
-        ),
-        button::Status::Active | button::Status::Disabled => {
-            (None, text_with(theme, MUTED_OPACITY))
-        }
+    let (fill, text) = match status {
+        button::Status::Active | button::Status::Disabled => (0.0, MUTED_OPACITY),
+        button::Status::Hovered | button::Status::Pressed => (FILL_OPACITY, 1.0),
     };
     button::Style {
-        background,
-        text_color,
-        border: border::rounded(RADIUS),
+        background: Some(text_with(theme, fill).into()),
+        text_color: text_with(theme, text),
+        border: border::rounded(BUTTON_RADIUS),
         ..button::Style::default()
+    }
+}
+
+/// A button that is only its text or its icon.
+pub(crate) fn link(theme: &Theme, status: button::Status) -> button::Style {
+    button::Style {
+        background: None,
+        ..quiet(theme, status)
     }
 }
 
 pub(crate) fn input(theme: &Theme, status: text_input::Status) -> text_input::Style {
     let (width, color) = match status {
         text_input::Status::Focused { .. } => (2, theme.palette().primary),
-        _ => (1, text_with(theme, BORDER_OPACITY)),
+        _ => (1, text_with(theme, 0.5)),
     };
     text_input::Style {
         background: theme.palette().background.into(),
@@ -185,7 +186,7 @@ pub(crate) fn progress(theme: &Theme) -> progress_bar::Style {
     progress_bar::Style {
         background: text_with(theme, LINE_OPACITY).into(),
         bar: theme.palette().primary.into(),
-        border: Border::default(),
+        border: border::rounded(PROGRESS_HEIGHT / 2.0),
     }
 }
 

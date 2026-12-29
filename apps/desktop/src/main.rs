@@ -12,8 +12,8 @@ use tracing_subscriber::EnvFilter;
 
 use app::App;
 
-const WINDOW_SIZE: Size = Size::new(560.0, 720.0);
-const MIN_WINDOW_SIZE: Size = Size::new(440.0, 560.0);
+const WINDOW_SIZE: Size = Size::new(480.0, 600.0);
+const MIN_WINDOW_SIZE: Size = Size::new(420.0, 420.0);
 
 fn main() -> iced::Result {
     tracing_subscriber::fmt()

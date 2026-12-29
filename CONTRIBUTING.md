@@ -28,8 +28,10 @@ cargo test --workspace
 
 - Texts live in `texts.rs` and styles in `ui/style.rs`.
 - One primary action per screen.
-- Blue is for the primary action and progress. Green, amber and red are for
-  success, warnings and errors.
+- Books are grouped by state, and lines separate groups, not books.
+- Titles are 13 or 14 px, details 12 px. Space and contrast set the hierarchy.
+- Blue is for progress and focus. Green, amber and red are for success, warnings
+  and errors.
 - Icons show a state or an action, never decorate. Without a visible label, they
   show it under the pointer.
 

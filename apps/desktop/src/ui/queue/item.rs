@@ -1,6 +1,6 @@
 use iced::{
-    Center, Element, Fill, Theme,
-    widget::{column, container, progress_bar, row, rule, space, stack, text, text::Wrapping},
+    Alignment, Center, Element, Fill,
+    widget::{column, container, row, text, text::Wrapping},
 };
 use inkferry_core::{Book, Failure, QueueItem, Status};
 
@@ -10,52 +10,62 @@ use crate::{
     ui::{controls, icon::Icon, style},
 };
 
-/// The width of the button to remove a book, which leaves a gap when missing.
-const REMOVE_WIDTH: f32 = 28.0;
+const PADDING: [f32; 2] = [5.0, 0.0];
 
 pub(super) fn view<'a>(item: &'a QueueItem, texts: &'static Texts) -> Element<'a, MainMessage> {
     let title = text(&item.book.metadata.title).wrapping(Wrapping::WordOrGlyph);
-    let title = if item.status == Status::Sent {
-        title.style(style::muted)
-    } else {
-        title
-    };
-    let content = row![
-        view_status(&item.status, texts),
-        column![title, view_detail(item, texts)].width(Fill),
-    ]
-    .extend(view_outcome(item, texts))
-    .push(view_remove(item, texts))
-    .spacing(style::MEDIUM)
-    .align_y(Center);
-    let content = container(content)
-        .padding(style::ROW_PADDING)
-        .style(style::row);
-    column![
-        stack![content].extend(view_progress(&item.status)),
-        rule::horizontal(1).style(style::line),
-    ]
-    .into()
-}
+    let detail = |content| controls::detail(content).wrapping(Wrapping::WordOrGlyph);
+    let book = || detail(describe_book(&item.book)).style(style::muted);
+    let icon = controls::small_icon;
+    let remove = || controls::icon_button(Icon::X, texts.remove, MainMessage::Remove(item.book.id));
 
-fn view_status(status: &Status, texts: &'static Texts) -> Element<'static, MainMessage> {
-    let (icon, label, style): (_, _, fn(&Theme) -> text::Style) = match status {
-        Status::Pending => (Icon::CLOCK, texts.pending, style::muted),
-        Status::Sending { .. } => (Icon::ARROW_UP, texts.sending, text::primary),
-        Status::Sent => (Icon::CIRCLE_CHECK, texts.sent, text::success),
-        Status::Failed(_) => (Icon::TRIANGLE_ALERT, texts.failed, text::danger),
-    };
-    controls::with_hint(controls::small_icon(icon).style(style), label)
-}
-
-fn view_detail<'a>(item: &'a QueueItem, texts: &'static Texts) -> Element<'a, MainMessage> {
-    let detail = match &item.status {
+    let content = match &item.status {
+        Status::Pending => row![
+            icon(Icon::BOOK),
+            column![title, book()].width(Fill),
+            remove(),
+        ],
+        Status::Sending { percent } => row![
+            icon(Icon::BOOK),
+            column![title, book(), view_progress(*percent)].width(Fill),
+        ],
+        Status::Sent => row![
+            icon(Icon::CIRCLE_CHECK).style(text::success),
+            column![title.style(style::muted), book()].width(Fill),
+            controls::detail(texts.sent).style(style::muted),
+        ],
         Status::Failed(failure) => {
-            controls::detail(describe_failure(failure, texts)).style(text::danger)
+            let reason = detail(describe_failure(failure, texts)).style(text::danger);
+            let retry = controls::text_button(controls::detail(texts.try_again))
+                .style(style::quiet)
+                .on_press(MainMessage::Retry(item.book.id));
+            row![
+                icon(Icon::TRIANGLE_ALERT).style(text::danger),
+                column![title, reason].width(Fill),
+                retry,
+                remove(),
+            ]
         }
-        _ => controls::detail(describe_book(&item.book)).style(style::muted),
     };
-    detail.wrapping(Wrapping::WordOrGlyph).into()
+    let alignment = if item.status.is_sending() {
+        Alignment::Start
+    } else {
+        Alignment::Center
+    };
+    container(content.spacing(style::MEDIUM).align_y(alignment))
+        .padding(PADDING)
+        .style(style::row)
+        .into()
+}
+
+fn view_progress(percent: u8) -> Element<'static, MainMessage> {
+    row![
+        controls::progress(percent),
+        controls::detail(format!("{percent}%")).style(style::muted),
+    ]
+    .spacing(style::MEDIUM)
+    .align_y(Center)
+    .into()
 }
 
 /// The authors and the series or, if both are unknown, the format.
@@ -83,39 +93,4 @@ fn describe_failure(failure: &Failure, texts: &'static Texts) -> String {
         Failure::Unreadable => texts.unreadable.to_owned(),
         Failure::Rejected(reason) => (texts.rejected)(reason),
     }
-}
-
-fn view_outcome(item: &QueueItem, texts: &'static Texts) -> Option<Element<'static, MainMessage>> {
-    match item.status {
-        Status::Sending { percent } => Some(
-            controls::detail(format!("{percent} %"))
-                .style(text::primary)
-                .into(),
-        ),
-        Status::Failed(_) => Some(
-            controls::small_button(texts.try_again)
-                .style(style::outlined)
-                .on_press(MainMessage::Retry(item.book.id))
-                .into(),
-        ),
-        Status::Pending | Status::Sent => None,
-    }
-}
-
-fn view_remove(item: &QueueItem, texts: &'static Texts) -> Element<'static, MainMessage> {
-    if item.status.is_sending() {
-        return space().width(REMOVE_WIDTH).into();
-    }
-    controls::icon_button(Icon::X, texts.remove, MainMessage::Remove(item.book.id))
-}
-
-/// A bar over the bottom edge of the row, so its height does not change.
-fn view_progress(status: &Status) -> Option<Element<'static, MainMessage>> {
-    let Status::Sending { percent } = status else {
-        return None;
-    };
-    let bar = progress_bar(0.0..=100.0, f32::from(*percent))
-        .girth(style::PROGRESS_HEIGHT)
-        .style(style::progress);
-    Some(container(bar).align_bottom(Fill).into())
 }

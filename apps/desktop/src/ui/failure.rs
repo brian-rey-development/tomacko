@@ -10,17 +10,17 @@ use inkferry_storage::StorageError;
 use super::{controls, icon::Icon, style};
 use crate::{app::Message, texts::Texts};
 
-const ICON_SIZE: f32 = 32.0;
+const ICON_SIZE: f32 = 24.0;
 
 pub(super) fn view<'a>(error: &EngineError, texts: &'static Texts) -> Element<'a, Message> {
     let cause = system_error(error)
         .map(|cause| controls::detail(cause).style(style::muted).center().into());
-    let retry = controls::large_button(texts.try_again)
-        .style(style::primary)
+    let retry = controls::text_button(texts.try_again)
+        .style(style::filled)
         .on_press(Message::Start);
     let content = column![
         Icon::TRIANGLE_ALERT.view(ICON_SIZE).style(text::danger),
-        controls::title(texts.cannot_start),
+        controls::heading(texts.cannot_start),
         text(describe(error, texts)).center(),
     ]
     .extend(cause)

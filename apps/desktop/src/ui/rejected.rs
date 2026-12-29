@@ -2,7 +2,7 @@
 
 use iced::{
     Element, Fill,
-    widget::{Column, column, container, row, rule, text, text::Wrapping},
+    widget::{Column, column, container, row, text, text::Wrapping},
 };
 use inkferry_engine::{IngestError, Rejected};
 
@@ -39,8 +39,8 @@ pub(super) fn view<'a>(
             .width(Fill),
         controls::icon_button(Icon::X, texts.dismiss, MainMessage::DismissRejected),
     ];
-    let notice = container(notice.spacing(style::MEDIUM)).padding(style::ROW_PADDING);
-    Some(column![rule::horizontal(1).style(style::line), notice].into())
+    let notice = container(notice.spacing(style::MEDIUM)).padding(style::BAR_PADDING);
+    Some(column![controls::separator(), notice].into())
 }
 
 fn describe(file: &Rejected, texts: &'static Texts) -> String {

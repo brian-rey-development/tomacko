@@ -68,17 +68,17 @@ impl SettingsForm {
             view_field(texts.port, port, port_hint),
         ];
         let actions = row![
-            controls::large_button(texts.save)
-                .style(style::primary)
+            controls::text_button(texts.save)
+                .style(style::filled)
                 .on_press_maybe(save),
-            controls::large_button(texts.cancel)
-                .style(style::outlined)
+            controls::text_button(texts.cancel)
+                .style(style::quiet)
                 .on_press(close),
         ];
         controls::page(
-            controls::title(texts.settings),
+            controls::heading(texts.settings),
             fields.spacing(style::LARGE).padding(style::LARGE),
-            actions.spacing(style::MEDIUM),
+            actions.spacing(style::SMALL),
         )
     }
 
@@ -102,7 +102,7 @@ fn view_field<'a>(
 ) -> Element<'a, Message> {
     column![
         text(label).font(style::BOLD),
-        input.style(style::input).padding(style::MEDIUM),
+        input.style(style::input).padding(style::INPUT_PADDING),
         hint.size(style::DETAIL_SIZE),
     ]
     .spacing(style::SMALL)
