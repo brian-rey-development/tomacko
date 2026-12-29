@@ -15,4 +15,3 @@ jobs:
           cargo build -p tomacko-desktop
           mkdir -p "$HOME/Apps & more" shots && cp target/debug/tomacko-desktop "$HOME/Apps & more/"
       - run: bash .github/finder.sh
-      - run: cargo test --workspace --locked

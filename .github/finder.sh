@@ -18,14 +18,33 @@ func center(_ e: AXUIElement) -> CGPoint { var p = CGPoint.zero, s = CGSize.zero
   return CGPoint(x: p.x + s.width / 2, y: p.y + s.height / 2) }
 func post(_ t: CGEventType, _ p: CGPoint, _ b: CGMouseButton) { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: b)!.post(tap: .cghidEventTap); usleep(200000) }
 let a = CommandLine.arguments
-guard let e = find(app, a[2]) else { print("not found", a[2]); exit(1) }
+guard let e = a[1] == "key" ? app : find(app, a[2]) else { print("not found", a[2]); exit(1) }
+if a[1] == "key" { for _ in 0..<3 { for d in [true, false] { CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: d)!.post(tap: .cghidEventTap); usleep(100000) } }; exit(0) }
+if a[1] == "list" { func dump(_ e: AXUIElement, _ d: Int) { if let t = attr(e, "AXTitle") as? String, !t.isEmpty { print(String(repeating: "  ", count: d) + t) }; for c in (attr(e, "AXChildren") as? [AXUIElement]) ?? [] { dump(c, d + 1) } }; dump(e, 1); exit(0) }
 let p = center(e); print(a[1], a[2], p); post(.mouseMoved, p, .left)
 if a[1] == "right" { post(.rightMouseDown, p, .right); post(.rightMouseUp, p, .right) }
 if a[1] == "click" { post(.leftMouseDown, p, .left); post(.leftMouseUp, p, .left) }
 X
 swiftc r.swift -o r 2>&1 | grep error
-open -R "$B/Book 1.txt"; sleep 4; ./r right "Book 1.txt"; sleep 2; shot a
-./r move "Quick Actions"; sleep 2; shot b
-./r click "Send to Kindle with Tomacko"; sleep 7; shot c
-python3 -c 'import json,sys; print([i["book"]["metadata"]["title"] for i in json.load(open(sys.argv[1]))])' "$Q"
+S="$HOME/Library/Services"; P=/System/Library/CoreServices/pbs; sw_vers -productVersion
+look() { echo "=== $1"; open -R "$B/Book 1.txt"; sleep 3; ./r right "Book 1.txt"; sleep 2; ./r move "Quick Actions"; sleep 2; ./r list "Quick Actions"; shot "$2"; ./r key x; sleep 1; }
+variant() { python3 - "$W" "$S/$1.workflow" "$1" "$2" <<'Y'
+import plistlib,sys,os,shutil
+src,dst,name,kind=sys.argv[1:]
+shutil.copytree(src,dst); p=dst+"/Contents/document.wflow"; w=plistlib.load(open(p,"rb")); m=w["workflowMetaData"]
+if "M" in kind: m.update({"applicationBundleIDsByPath":{},"applicationPaths":[],"inputTypeIdentifier":"com.apple.Automator.fileSystemObject","outputTypeIdentifier":"com.apple.Automator.nothing","presentationMode":15,"processesInput":False,"serviceProcessesInput":False,"systemImageName":"NSActionTemplate","useAutomaticInputType":False,"serviceApplicationBundleID":"com.apple.finder","serviceApplicationPath":"/System/Library/CoreServices/Finder.app"})
+plistlib.dump(w,open(p,"wb")); i=dst+"/Contents/Info.plist"; d=plistlib.load(open(i,"rb")); s=d["NSServices"][0]; s["NSMenuItem"]["default"]=name
+if "I" in kind: d.update({"CFBundleIdentifier":"test."+name,"CFBundleName":name,"CFBundleShortVersionString":"1.0"})
+plistlib.dump(d,open(i,"wb"))
+Y
+}
+status() { defaults write pbs NSServicesStatus -dict-add "\"(null) - $1 - runWorkflowAsService\"" '{enabled_context_menu=1; enabled_services_menu=1; presentation_modes={ContextMenu=1; FinderPreview=1; ServicesMenu=1; TouchBar=1;};}'; }
+echo "== before"; defaults read pbs 2>&1 | head -40
+look "as it is, again" a
+variant Meta M; variant Ident I; variant Both MI; variant Status ""; status Status; $P -update; $P -flush; sleep 4
+look "variants" b
+killall Finder; sleep 5; look "after Finder starts again" c
+killall pbs; $P -update; sleep 3; killall Finder; sleep 5; look "pbs too" d
+status "Send to Kindle with Tomacko"; status Meta; $P -update; sleep 4; look "status for all" e
+echo "== after"; defaults read pbs 2>&1 | head -60
 exit 0
