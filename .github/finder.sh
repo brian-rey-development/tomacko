@@ -38,13 +38,15 @@ if "I" in kind: d.update({"CFBundleIdentifier":"test."+name,"CFBundleName":name,
 plistlib.dump(d,open(i,"wb"))
 Y
 }
-status() { defaults write pbs NSServicesStatus -dict-add "\"(null) - $1 - runWorkflowAsService\"" '{enabled_context_menu=1; enabled_services_menu=1; presentation_modes={ContextMenu=1; FinderPreview=1; ServicesMenu=1; TouchBar=1;};}'; }
-echo "== before"; defaults read pbs 2>&1 | head -40
-look "as it is, again" a
-variant Meta M; variant Ident I; variant Both MI; variant Status ""; status Status; $P -update; $P -flush; sleep 4
-look "variants" b
-killall Finder; sleep 5; look "after Finder starts again" c
-killall pbs; $P -update; sleep 3; killall Finder; sleep 5; look "pbs too" d
-status "Send to Kindle with Tomacko"; status Meta; $P -update; sleep 4; look "status for all" e
-echo "== after"; defaults read pbs 2>&1 | head -60
+T="<true/>"
+status() { defaults write pbs NSServicesStatus -dict-add "\"(null) - $1 - runWorkflowAsService\"" "<dict><key>presentation_modes</key><dict><key>ContextMenu</key>$T<key>FinderPreview</key>$T<key>ServicesMenu</key>$T<key>TouchBar</key>$T</dict></dict>"; }
+active() { defaults write pbs FinderActive -dict-add "\"SERVICE-(null) - $1 - runWorkflowAsService\"" -bool true; }
+N="Send to Kindle with Tomacko"
+variant Active ""; variant Neither ""; $P -update; sleep 3
+status "$N"; active Active; $P -update; sleep 4
+look "status or active" a
+killall Finder; sleep 5; look "after Finder starts again" b
+defaults read pbs | grep -A12 "SERVICE\|NSServicesStatus"
+echo "== click"; open -R "$B/Book 1.txt"; sleep 3; ./r right "Book 1.txt"; sleep 2; ./r move "Quick Actions"; sleep 2; ./r click "$N"; sleep 8; shot c
+python3 -c 'import json,sys; print([i["book"]["metadata"]["title"] for i in json.load(open(sys.argv[1]))])' "$Q"
 exit 0
