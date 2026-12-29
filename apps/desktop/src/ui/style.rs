@@ -51,7 +51,7 @@ pub(crate) const BOLD: Font = Font {
 
 const RADIUS: f32 = 6.0;
 
-/// Lower values do not reach a contrast of 4.5 on every background.
+/// Much lower values do not reach a contrast of 4.5 on every background.
 const MUTED_OPACITY: f32 = 0.66;
 const LINE_OPACITY: f32 = 0.12;
 const FILL_OPACITY: f32 = 0.08;

@@ -86,15 +86,17 @@ mod tests {
 
     #[test]
     fn a_damaged_queue_is_set_aside() {
-        let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("queue.json");
-        fs::write(&path, "[{").unwrap();
+        for content in [b"[{", b"\xff\xfe"] {
+            let folder = tempfile::tempdir().unwrap();
+            let path = folder.path().join("queue.json");
+            fs::write(&path, content).unwrap();
 
-        let queue = QueueFile::lock(path).unwrap().load().unwrap();
+            let queue = QueueFile::lock(path).unwrap().load().unwrap();
 
-        assert_eq!(queue, Queue::default());
-        let copy = fs::read_to_string(folder.path().join("queue.damaged.json"));
-        assert_eq!(copy.unwrap(), "[{");
+            assert_eq!(queue, Queue::default());
+            let copy = fs::read(folder.path().join("queue.damaged.json"));
+            assert_eq!(copy.unwrap(), content);
+        }
     }
 
     #[test]

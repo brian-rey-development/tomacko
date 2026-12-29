@@ -3,7 +3,7 @@
 mod progress;
 
 use std::{
-    io::{self, IsTerminal},
+    io::{self, IsTerminal, Write},
     path::PathBuf,
     process::ExitCode,
 };
@@ -40,21 +40,26 @@ struct SendArgs {
     #[arg(long)]
     port: Option<u16>,
 
-    /// Password set in `KOReader`, instead of the one in the settings
     #[arg(long, env = "TOMACKO_PASSWORD", hide_env_values = true)]
+    #[arg(help = "Password set in KOReader, instead of the one in the settings")]
     password: Option<String>,
 }
 
 #[tokio::main]
-async fn main() -> Result<ExitCode> {
+async fn main() -> ExitCode {
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
         .with_ansi(io::stderr().is_terminal())
         .with_writer(io::stderr)
         .init();
-    match Cli::parse().command {
+    let outcome = match Cli::parse().command {
         Command::Send(args) => send(args).await,
-    }
+    };
+    outcome.unwrap_or_else(|error| {
+        // Its message already includes the cause.
+        let _ = writeln!(io::stderr(), "Error: {error}");
+        ExitCode::FAILURE
+    })
 }
 
 /// Succeeds only if every book was delivered.
@@ -63,7 +68,11 @@ async fn send(args: SendArgs) -> Result<ExitCode> {
     let engine = Engine::start(EngineConfig {
         settings: Settings {
             port: args.port.unwrap_or(saved.port),
-            password: args.password.or(saved.password),
+            // An empty variable is the same as none.
+            password: args
+                .password
+                .filter(|password| !password.is_empty())
+                .or(saved.password),
         },
         queue_file: None,
     })
@@ -83,7 +92,10 @@ async fn send(args: SendArgs) -> Result<ExitCode> {
         interruption = signal::ctrl_c() => interruption?,
     }
 
-    let unsent = unsent_count(engine.snapshot().queue.items());
+    let snapshot = engine.snapshot();
+    let items = snapshot.queue.items();
+    progress.update_items(items);
+    let unsent = unsent_count(items);
     if unsent > 0 {
         print(format_args!("Not sent: {unsent} book(s)."));
     }

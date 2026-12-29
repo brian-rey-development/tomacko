@@ -6,7 +6,7 @@ mod handshake;
 pub(crate) mod network;
 mod session;
 
-use std::{net::Ipv4Addr, time::Duration};
+use std::{future, net::Ipv4Addr, time::Duration};
 
 use tokio::{
     net::{TcpListener, TcpStream},
@@ -53,7 +53,10 @@ pub(crate) async fn bind(port: u16) -> Result<TcpListener, EngineError> {
 }
 
 /// Accepts devices and keeps a session with the last one that completed the
-/// handshake, so a device that lost its connection can always come back.
+/// handshake. A device that lost its connection can always come back. A
+/// different one waits until the previous has been told to leave: without a
+/// goodbye, `KOReader` connects again and the two would never stop taking the
+/// place of each other.
 pub(crate) struct Server {
     pub(crate) socket: TcpListener,
     pub(crate) password: Option<String>,
@@ -63,7 +66,8 @@ pub(crate) struct Server {
 impl Server {
     pub(crate) async fn run(self, shutdown: CancellationToken) {
         let mut handshakes = JoinSet::new();
-        let mut session = None;
+        let mut session: Option<Active> = None;
+        let mut next = None;
         loop {
             select! {
                 () = shutdown.cancelled() => break,
@@ -80,20 +84,35 @@ impl Server {
                 }
                 Some(outcome) = handshakes.join_next() => {
                     if let Some(peer) = self.admit(outcome) {
-                        if let Some(previous) = session.take() {
-                            stop(previous).await;
+                        if let Some(current) = &session {
+                            self.dismiss(current, &peer);
                         }
-                        let next = Session::new(peer, self.snapshot.clone());
-                        session = Some(tokio::spawn(next.run()));
+                        next = Some(peer);
                     }
                 }
+                () = ended(&mut session) => session = None,
+            }
+            if session.is_none()
+                && let Some(peer) = next.take()
+            {
+                session = Some(Active::start(peer, self.snapshot.clone()));
             }
         }
         if let Some(session) = session {
             // The device cannot be interrupted while it receives a book, so
             // this waits for the current one.
             self.snapshot.send_if_modified(Snapshot::eject);
-            join(session).await;
+            join(session.task).await;
+        }
+    }
+
+    /// Makes room for another connection. If it is from the same device, the
+    /// current one is dead.
+    fn dismiss(&self, current: &Active, next: &Peer) {
+        if current.store_id == next.store_id {
+            current.task.abort();
+        } else {
+            self.snapshot.send_if_modified(Snapshot::eject);
         }
     }
 
@@ -127,14 +146,31 @@ async fn greet(stream: TcpStream, password: Option<String>) -> Result<Peer, Sess
         .map_err(|_| SessionError::TimedOut)?
 }
 
-/// Aborts a session and waits until it has released the queue.
-async fn stop(session: JoinHandle<()>) {
-    session.abort();
-    join(session).await;
+/// The session that is running.
+struct Active {
+    store_id: String,
+    task: JoinHandle<()>,
 }
 
-async fn join(session: JoinHandle<()>) {
-    if let Err(error) = session.await
+impl Active {
+    fn start(peer: Peer, snapshot: watch::Sender<Snapshot>) -> Self {
+        Self {
+            store_id: peer.store_id.clone(),
+            task: tokio::spawn(Session::new(peer, snapshot).run()),
+        }
+    }
+}
+
+/// Waits until the session has released the queue. Without one, waits forever.
+async fn ended(session: &mut Option<Active>) {
+    match session {
+        Some(session) => join(&mut session.task).await,
+        None => future::pending().await,
+    }
+}
+
+async fn join(task: impl Future<Output = Result<(), JoinError>>) {
+    if let Err(error) = task.await
         && error.is_panic()
     {
         warn!(%error, "session crashed");

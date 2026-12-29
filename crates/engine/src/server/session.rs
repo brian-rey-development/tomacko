@@ -1,13 +1,15 @@
-use std::{sync::Arc, time::Duration};
+use std::{io, sync::Arc, time::Duration};
 
 use tokio::{
     fs::File,
     select,
     sync::watch,
+    task::spawn_blocking,
     time::{sleep_until, timeout},
 };
 use tomacko_core::{Book, Failure, Status};
-use tomacko_protocol::{BookMetadata, Noop, SendBook};
+use tomacko_ingest::identify;
+use tomacko_protocol::{BookMetadata, GetFreeSpace, Noop, SendBook};
 use tracing::{info, warn};
 
 use super::handshake::Peer;
@@ -122,8 +124,12 @@ impl Session {
         if !self.peer.formats.contains(&book.format) {
             return Ok(Status::Failed(Failure::UnsupportedFormat));
         }
-        let Some(file) = open(book).await else {
-            return Ok(Status::Failed(Failure::Unreadable));
+        let file = match open(book).await {
+            Ok(file) => file,
+            Err(error) => {
+                warn!(path = %book.path.display(), %error, "cannot send the file");
+                return Ok(Status::Failed(Failure::Unreadable));
+            }
         };
         let length = book.size;
         let path = self.peer.shelf.path_for(book);
@@ -147,7 +153,9 @@ impl Session {
             })
             .await?;
         // The device answers this once it has written the whole book.
-        self.peer.connection.call(&Noop { ejecting: false }).await?;
+        let space = self.peer.connection.call(&GetFreeSpace {}).await?;
+        self.snapshot
+            .send_if_modified(|snapshot| snapshot.set_free_bytes(space.bytes));
         self.peer.shelf.insert(path, Some(book.id));
         Ok(if is_whole {
             Status::Sent
@@ -173,10 +181,13 @@ fn set_status(snapshot: &watch::Sender<Snapshot>, book: &Book, status: Status) {
 }
 
 /// Opens a book, unless another file has taken its place.
-async fn open(book: &Book) -> Option<File> {
-    let file = File::open(&book.path).await.ok()?;
-    let metadata = file.metadata().await.ok()?;
-    (metadata.is_file() && metadata.len() == book.size).then_some(file)
+async fn open(book: &Book) -> io::Result<File> {
+    let path = book.path.clone();
+    let id = spawn_blocking(move || identify(&path)).await??;
+    if id != book.id {
+        return Err(io::Error::other("its content has changed"));
+    }
+    File::open(&book.path).await
 }
 
 fn describe<'a>(book: &'a Book, path: &'a str) -> BookMetadata<'a> {
@@ -188,7 +199,8 @@ fn describe<'a>(book: &'a Book, path: &'a str) -> BookMetadata<'a> {
         authors: &book.metadata.authors,
         tags: &book.metadata.tags,
         series: series.map(|series| series.name.as_str()),
-        series_index: series.and_then(|series| series.index),
+        // `KOReader` cannot show a series without a number.
+        series_index: series.map(|series| series.index.unwrap_or(1.0)),
         size: book.size,
     }
 }

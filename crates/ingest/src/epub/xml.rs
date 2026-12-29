@@ -9,6 +9,10 @@ use quick_xml::{
     reader::Reader,
 };
 
+/// Far more than any real book has.
+const MAX_CHILDREN: usize = 2_000;
+const MAX_TEXT_CHARS: usize = 1_000;
+
 pub(super) struct Element {
     pub(super) name: String,
     attributes: Vec<(String, String)>,
@@ -23,9 +27,10 @@ impl Element {
             .map(|(_, value)| value.as_str())
     }
 
-    /// The text with its whitespace collapsed, unless there is none.
+    /// The start of the text with its whitespace collapsed, unless there is none.
     pub(super) fn text(&self) -> Option<String> {
-        let text = self.text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let words = self.text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let text: String = words.chars().take(MAX_TEXT_CHARS).collect();
         (!text.is_empty()).then_some(text)
     }
 
@@ -71,6 +76,7 @@ pub(super) fn children_of(parent: &str, document: &str) -> Result<Vec<Element>, 
                 continue;
             }
             Event::End(_) if depth == 1 => return Ok(children),
+            _ if children.len() == MAX_CHILDREN => return Ok(children),
             Event::Eof => return Ok(children),
             Event::End(_) => {
                 depth = depth.saturating_sub(1);
@@ -125,6 +131,15 @@ mod tests {
             .iter()
             .map(Element::text)
             .collect()
+    }
+
+    #[test]
+    fn a_document_cannot_ask_for_endless_work() {
+        let found = texts(&"<a>text</a>".repeat(MAX_CHILDREN + 1));
+        assert_eq!(found.len(), MAX_CHILDREN);
+
+        let found = texts(&format!("<a>{}</a>", "x".repeat(MAX_TEXT_CHARS + 1)));
+        assert_eq!(found[0].as_ref().map(String::len), Some(MAX_TEXT_CHARS));
     }
 
     #[test]

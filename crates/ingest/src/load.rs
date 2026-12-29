@@ -24,6 +24,11 @@ pub fn load(path: PathBuf) -> Result<Book, Rejected> {
     }
 }
 
+/// The identity of the book a file has right now.
+pub fn identify(path: &Path) -> io::Result<BookId> {
+    Ok(digest(&mut File::open(path)?)?.0)
+}
+
 struct Contents {
     id: BookId,
     format: Format,
@@ -37,16 +42,17 @@ fn read(path: &Path) -> Result<Contents, IngestError> {
         // The queue is saved as text, so it could not remember this book.
         return Err(IngestError::InvalidName);
     }
-    let mut hasher = Sha1::new();
-    let size = io::copy(&mut file, &mut hasher)?;
+    let (id, size) = digest(&mut file)?;
     if size == 0 {
         return Err(IngestError::Empty);
     }
-    Ok(Contents {
-        id: BookId::from_sha1(hasher.finalize().into()),
-        format,
-        size,
-    })
+    Ok(Contents { id, format, size })
+}
+
+fn digest(file: &mut File) -> io::Result<(BookId, u64)> {
+    let mut hasher = Sha1::new();
+    let size = io::copy(file, &mut hasher)?;
+    Ok((BookId::from_sha1(hasher.finalize().into()), size))
 }
 
 fn read_metadata(path: &Path, format: Format) -> Metadata {

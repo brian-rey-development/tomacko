@@ -77,8 +77,12 @@ impl MainScreen {
 
     /// Whether restarting now would interrupt something.
     pub(crate) fn is_busy(&self) -> bool {
+        self.is_adding || self.is_sending()
+    }
+
+    pub(crate) fn is_sending(&self) -> bool {
         let mut items = self.snapshot.queue.items().iter();
-        self.is_adding || items.any(|item| item.status.is_sending())
+        items.any(|item| item.status.is_sending())
     }
 
     pub(crate) fn is_using(&self, settings: &Settings) -> bool {
