@@ -66,8 +66,7 @@ pub(crate) struct Started {
 impl App {
     pub(crate) fn new(files: Vec<PathBuf>) -> (Self, Task<Message>) {
         if finder::IS_AVAILABLE && finder::is_installed() {
-            // The app may be in another folder since the last time.
-            let _ = finder::install();
+            let _ = finder::update();
         }
         let app = Self {
             texts: Texts::of_system(),
