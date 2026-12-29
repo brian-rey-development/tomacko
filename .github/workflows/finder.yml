@@ -1,0 +1,21 @@
+name: Finder
+on: push
+jobs:
+  finder:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test -p tomacko-desktop --locked
+      - run: |
+          perl -0pi -e 's/(fn main\(\) -> iced::Result \{\n)/$1    if env::args().nth(1).as_deref() == Some("--install") { finder::install().expect("install"); return Ok(()); }\n/' apps/desktop/src/main.rs
+          cargo build -p tomacko-desktop
+          mkdir -p "$HOME/Apps & more" shots && cp target/debug/tomacko-desktop "$HOME/Apps & more/"
+      - run: bash .github/finder.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.os }}", path: shots }
