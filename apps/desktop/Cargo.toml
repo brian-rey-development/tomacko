@@ -21,6 +21,7 @@ tokio = { workspace = true, features = ["io-util", "macros", "rt", "time"] }
 tomacko-core.workspace = true
 tomacko-engine.workspace = true
 tomacko-storage.workspace = true
+tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]

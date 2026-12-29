@@ -32,7 +32,8 @@ pub(crate) enum Stage {
     Starting(Vec<PathBuf>),
     Running(Box<MainScreen>),
     Closing,
-    Failed(Arc<EngineError>),
+    /// Keeps the files for the next attempt.
+    Failed(Arc<EngineError>, Vec<PathBuf>),
 }
 
 #[derive(Debug, Clone)]
@@ -79,8 +80,12 @@ impl App {
     pub(crate) fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Start => {
-                self.stage = Stage::Starting(Vec::new());
-                start_or_hand_over(Vec::new())
+                let files = match &mut self.stage {
+                    Stage::Failed(_, files) => mem::take(files),
+                    _ => return Task::none(),
+                };
+                self.stage = Stage::Starting(files.clone());
+                start_or_hand_over(files)
             }
             Message::Started(outcome) => self.finish_starting(outcome),
             Message::HandedOver => iced::exit(),
@@ -150,7 +155,7 @@ impl App {
             }
             Err(error) => {
                 self.receiver = None;
-                self.stage = Stage::Failed(error);
+                self.stage = Stage::Failed(error, early_files);
                 Task::none()
             }
         }
@@ -159,7 +164,9 @@ impl App {
     fn update_screen(&mut self, message: MainMessage) -> Task<Message> {
         match (&mut self.stage, message) {
             (Stage::Running(screen), message) => return screen.update(message).map(Message::Main),
-            (Stage::Starting(files), MainMessage::Add(paths)) => files.extend(paths),
+            (Stage::Starting(files) | Stage::Failed(_, files), MainMessage::Add(paths)) => {
+                files.extend(paths);
+            }
             _ => {}
         }
         Task::none()
@@ -183,6 +190,10 @@ impl App {
         }
         if screen.is_using(&settings) {
             return self.update_screen(MainMessage::CloseSettings);
+        }
+        // Files may have arrived after the button was shown.
+        if screen.is_busy() {
+            return Task::none();
         }
         self.restart(settings)
     }
@@ -210,7 +221,7 @@ impl App {
             // It exits as soon as it finishes starting.
             Stage::Starting(_) => Task::none(),
             // A second request exits without waiting.
-            Stage::Closing | Stage::Failed(_) => iced::exit(),
+            Stage::Closing | Stage::Failed(..) => iced::exit(),
         }
     }
 }

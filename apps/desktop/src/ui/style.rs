@@ -36,9 +36,17 @@ pub(crate) const PROGRESS_HEIGHT: f32 = 4.0;
 pub(crate) const SCROLLBAR_WIDTH: f32 = 6.0;
 pub(crate) const SCROLLBAR_MARGIN: f32 = 2.0;
 
+/// By name, because the one that `SansSerif` gives has no bold on macOS.
+pub(crate) const FONT: Font = if cfg!(target_os = "macos") {
+    Font::with_name("Helvetica Neue")
+} else if cfg!(windows) {
+    Font::with_name("Segoe UI")
+} else {
+    Font::DEFAULT
+};
 pub(crate) const BOLD: Font = Font {
     weight: font::Weight::Bold,
-    ..Font::DEFAULT
+    ..FONT
 };
 
 const RADIUS: f32 = 6.0;

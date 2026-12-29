@@ -2,21 +2,26 @@
 //! local socket as a line of JSON, which is answered with a byte.
 
 use std::{
+    ffi::{OsStr, OsString},
     io,
     path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 
 use iced::futures::{Stream, stream};
-use interprocess::local_socket::{
-    ConnectOptions, GenericFilePath, GenericNamespaced, ListenerOptions, Name,
-    tokio::{Listener, prelude::*},
+use interprocess::{
+    ConnectWaitMode,
+    local_socket::{
+        ConnectOptions, GenericFilePath, GenericNamespaced, ListenerOptions, Name,
+        tokio::{Listener, prelude::*},
+    },
 };
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     time,
 };
 use tomacko_storage::Location;
+use tracing::warn;
 
 const TIMEOUT: Duration = Duration::from_secs(3);
 const RETRY_INTERVAL: Duration = Duration::from_millis(100);
@@ -46,7 +51,10 @@ pub(crate) fn receive() -> impl Stream<Item = Vec<PathBuf>> {
     stream::unfold(None, |listener| async {
         let listener = match listener {
             Some(listener) => listener,
-            None => listen(&socket_path().ok()?).ok()?,
+            None => socket_path()
+                .and_then(|path| listen(&path))
+                .inspect_err(|error| warn!(%error, "cannot take files from other instances"))
+                .ok()?,
         };
         let files = next(&listener).await;
         Some((files, Some(listener)))
@@ -54,11 +62,17 @@ pub(crate) fn receive() -> impl Stream<Item = Vec<PathBuf>> {
 }
 
 async fn send_to(socket: &Path, files: &[PathBuf]) -> io::Result<()> {
-    let mut message = serde_json::to_vec(files)?;
+    // As `OsStr`, because a `Path` that is not UTF-8 cannot be serialized.
+    let files: Vec<&OsStr> = files.iter().map(|file| file.as_os_str()).collect();
+    let mut message = serde_json::to_vec(&files)?;
     message.push(b'\n');
     let name = socket_name(socket)?;
     time::timeout(TIMEOUT, async {
-        let mut connection = ConnectOptions::new().name(name).connect_tokio().await?;
+        let mut connection = ConnectOptions::new()
+            .name(name)
+            .wait_mode(ConnectWaitMode::Timeout(TIMEOUT))
+            .connect_tokio()
+            .await?;
         connection.write_all(&message).await?;
         connection.read_u8().await?;
         Ok(())
@@ -76,15 +90,14 @@ fn listen(socket: &Path) -> io::Result<Listener> {
 /// Skips the connections that do not send a valid message.
 async fn next(listener: &Listener) -> Vec<PathBuf> {
     loop {
-        match time::timeout(TIMEOUT, listener.accept()).await {
-            Ok(Ok(connection)) => {
+        match listener.accept().await {
+            Ok(connection) => {
                 if let Ok(Ok(files)) = time::timeout(TIMEOUT, read(connection)).await {
                     return files;
                 }
             }
             // Do not spin if the system runs out of resources.
-            Ok(Err(_)) => time::sleep(TIMEOUT).await,
-            Err(_) => {}
+            Err(_) => time::sleep(TIMEOUT).await,
         }
     }
 }
@@ -95,9 +108,9 @@ async fn read(connection: LocalSocketStream) -> io::Result<Vec<PathBuf>> {
         .take(MAX_MESSAGE_BYTES)
         .read_line(&mut message)
         .await?;
-    let files = serde_json::from_str(&message)?;
+    let files: Vec<OsString> = serde_json::from_str(&message)?;
     (&connection).write_u8(0).await?;
-    Ok(files)
+    Ok(files.into_iter().map(PathBuf::from).collect())
 }
 
 fn socket_path() -> io::Result<PathBuf> {
@@ -118,6 +131,20 @@ fn socket_name(path: &Path) -> io::Result<Name<'_>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn names_that_are_not_utf8_arrive_too() {
+        use std::os::unix::ffi::OsStringExt;
+
+        let folder = tempfile::tempdir().unwrap();
+        let socket = folder.path().join("queue.sock");
+        let files = [PathBuf::from(OsString::from_vec(b"/a\xf1o.epub".to_vec()))];
+        let listener = listen(&socket).unwrap();
+        let (sent, received) = tokio::join!(send_to(&socket, &files), next(&listener));
+        sent.unwrap();
+        assert_eq!(received, files);
+    }
 
     #[tokio::test]
     async fn files_reach_the_open_window() {
