@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          perl -0pi -e 's/(fn main\(\) -> iced::Result \{\n)/$1    if env::args().nth(1).as_deref() == Some("--install") { finder::install().expect("install"); return Ok(()); }\n/' apps/desktop/src/main.rs
+          perl -0pi -e 's/(fn main\(\) -> iced::Result \{\n)/$1    if env::args().nth(1).as_deref() == Some("--install") { finder::install().expect("install"); std::thread::sleep(std::time::Duration::from_secs(4)); return Ok(()); }\n/' apps/desktop/src/main.rs
           cargo build -p tomacko-desktop
           mkdir -p "$HOME/Apps & more" shots && cp target/debug/tomacko-desktop "$HOME/Apps & more/"
       - run: bash .github/finder.sh
