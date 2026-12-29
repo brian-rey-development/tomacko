@@ -135,7 +135,8 @@ static ENGLISH: Texts = Texts {
     port_error: "Enter a number between 1 and 65535",
     busy: "You can save once the books in progress are done",
     finder_action: "Add “Send to Kindle with Tomacko” to Finder",
-    finder_action_hint: "Right-click your books and open Quick Actions",
+    finder_action_hint: "Right-click your books and open Quick Actions. If it is not there yet, \
+                         restart Finder.",
     save: "Save",
     cancel: "Cancel",
 };
@@ -210,7 +211,8 @@ static SPANISH: Texts = Texts {
     port_error: "Ingresá un número entre 1 y 65535",
     busy: "Vas a poder guardar cuando terminen los libros en curso",
     finder_action: "Agregar “Send to Kindle with Tomacko” a Finder",
-    finder_action_hint: "Hacé clic derecho en tus libros y abrí Acciones rápidas",
+    finder_action_hint: "Hacé clic derecho en tus libros y abrí Acciones rápidas. Si todavía no \
+                         aparece, reiniciá Finder.",
     save: "Guardar",
     cancel: "Cancelar",
 };
